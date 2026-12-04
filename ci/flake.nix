@@ -29,7 +29,7 @@
     gen-delivery.url = "github:sini/gen-delivery";
     # gen-algebra is the LIBRARY's own dependency (its term algebra, den-hoag-lwbb1 unit 1), passed
     # to `../lib` below as `algebra`; it declares no inputs, so there is nothing to `follows`.
-    gen-algebra.url = "github:sini/gen-algebra";
+    gen-algebra.url = "github:sini/gen-algebra/3e1176217f7267aebafce259c8b36391ca1cee69";
     # ★★ gen-view IS ALSO A TEST DEPENDENCY ONLY — O-6's oracle (spec §3) reads
     # `gen-view/lib/carrier.nix`'s own `elementOf`, "a tag, not an attribute-name
     # match", so the check that the peer relation is a genuine tagged carrier

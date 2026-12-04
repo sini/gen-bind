@@ -5,7 +5,7 @@
 # refusal fires, none throws). Every refusal cell has its conforming control in
 # the same suite: a row whose conforming input is untested has not been armed,
 # and a walk that refuses everything is indistinguishable from one that works.
-{ genBind, ... }:
+{ genBind, algebra, ... }:
 let
   f = import ./_crossing-fixtures.nix { inherit genBind; };
   inherit (f)
@@ -300,6 +300,29 @@ in
   flake.tests.crossing-term.test-checkTerm-refuses-non-term-node = {
     expr = codeOf (x.checkTerm { plain = "attrset"; });
     expected = "term-vocabulary";
+  };
+
+  # The crossing checker has no minting authority, so it cannot recompute a minted memo: a term
+  # built by a hash-authority instance is not one of its terms and is refused by name. Its control is
+  # the same literal built by the crossing formers.
+  flake.tests.crossing-term.test-checkTerm-refuses-a-term-minted-under-another-authority = {
+    expr =
+      let
+        r = f.published.checkTerm ((algebra.term f._testHashIdentity).term.lit 1);
+      in
+      [
+        (r.refusal.code or "admitted")
+        (r.refusal.witness.former or null)
+      ];
+    expected = [
+      "term-not-constructed"
+      "Lit"
+    ];
+  };
+
+  flake.tests.crossing-term.test-control-checkTerm-admits-its-own-lit = {
+    expr = x.isOk (f.published.checkTerm (t.lit 1));
+    expected = true;
   };
 
   flake.tests.crossing-term.test-control-checkTerm-admits-the-vocabulary = {
