@@ -123,7 +123,7 @@ let
         inherit module;
         wrapped = false;
         validator = null;
-        signature = signatureLib.cores.buildSignature { inherit provenance; } {
+        signature = signatureLib.cores.mkSignature { inherit provenance; } {
           inherit
             module
             bindings
@@ -245,7 +245,7 @@ let
           inherit boundArgNames provenance;
         };
 
-        signature = signatureLib.cores.buildSignature { inherit provenance; } {
+        signature = signatureLib.cores.mkSignature { inherit provenance; } {
           inherit
             module
             bindings
@@ -355,7 +355,7 @@ let
       };
       wrapped = anyWrapped;
       inherit validator;
-      signature = signatureLib.cores.buildSignature { inherit (cfg) provenance; } {
+      signature = signatureLib.cores.mkSignature { inherit (cfg) provenance; } {
         module = _: { };
         inherit (cfg) bindings defaultMergeStrategy mergeStrategies;
       };
@@ -398,7 +398,7 @@ let
         inherit module;
         wrapped = false;
         validator = null;
-        signature = signatureLib.cores.buildSignature { inherit (cfgWithContracted) provenance; } {
+        signature = signatureLib.cores.mkSignature { inherit (cfgWithContracted) provenance; } {
           inherit module;
           inherit (cfgWithContracted) bindings defaultMergeStrategy mergeStrategies;
         };

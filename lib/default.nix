@@ -31,9 +31,9 @@ in
   provenance = provenanceLib;
   inherit (mergeStrategyLib) mergeStrategy mkMergeValidator;
   contract = contractLib;
-  inherit (composeLib) compose composeWith;
+  inherit (composeLib) overlayLayers composeWith;
   inherit (identityLib) wrapIdentity;
   inherit (stripLib) stripBindingArgs;
-  inherit (signatureLib) buildSignature;
+  inherit (signatureLib) mkSignature;
   inherit (wrapLib) wrap wrapAll;
 }

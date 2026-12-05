@@ -20,13 +20,13 @@
 # (what gen-bind provided), `requires` = imports (what evalModules must fill).
 { prelude }:
 let
-  # `buildSignature { provenance ? { }; vocabulary ? null; } { module; bindings; defaultMergeStrategy;
+  # `mkSignature { provenance ? { }; vocabulary ? null; } { module; bindings; defaultMergeStrategy;
   # mergeStrategies; }` (den-hoag-7gp66 P2, R7). The options are one closed set, first. The four
   # operands stay ONE required-argument record (R7 (a)): the module is the subject, and the three
   # beside it — the bound values, the default strategy and the per-name strategies — have no order
   # among them, so a positional order would be an arbitrary one to remember. The record is a
   # `prelude.door` too (open, R5), guarded against the options step (`optionsStep`), so an option
-  # given on the record is refused by name rather than silently dropped. `cores.buildSignature` is
+  # given on the record is refused by name rather than silently dropped. `cores.mkSignature` is
   # the unchecked core `wrap.nix` calls.
   #
   # `vocabulary`: the vocabulary a CALLER declares it may supply, which can be broader
@@ -35,7 +35,7 @@ let
   # separate vocabulary, so it collapses to `bindings`' own keys and inVocabulary ==
   # isBound for every key — unsatisfied is honestly [] because nothing outside bindings
   # was ever declared as forthcoming.
-  buildSignatureCore =
+  mkSignatureCore =
     o: args:
     let
       inherit (args)
@@ -90,16 +90,16 @@ let
       );
     };
 
-  buildSignatureOptions = prelude.door {
-    name = "gen-bind.buildSignature";
-    next = buildSignatureRecordSpec;
+  mkSignatureOptions = prelude.door {
+    name = "gen-bind.mkSignature";
+    next = mkSignatureRecordSpec;
     optional = [
       "provenance"
       "vocabulary"
     ];
   };
-  buildSignatureRecordSpec = {
-    name = "gen-bind.buildSignature";
+  mkSignatureRecordSpec = {
+    name = "gen-bind.mkSignature";
     required = [
       "module"
       "bindings"
@@ -107,12 +107,12 @@ let
       "mergeStrategies"
     ];
     open = true;
-    optionsStep = buildSignature;
+    optionsStep = mkSignature;
   };
-  buildSignatureRecord = prelude.door buildSignatureRecordSpec;
-  buildSignature = buildSignatureOptions (o: buildSignatureRecord (buildSignatureCore o));
+  mkSignatureRecord = prelude.door mkSignatureRecordSpec;
+  mkSignature = mkSignatureOptions (o: mkSignatureRecord (mkSignatureCore o));
 in
 {
-  inherit buildSignature;
-  cores.buildSignature = buildSignatureCore;
+  inherit mkSignature;
+  cores.mkSignature = mkSignatureCore;
 }

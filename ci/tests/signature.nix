@@ -1,6 +1,6 @@
 { lib, genBind, ... }:
 let
-  inherit (genBind) buildSignature;
+  inherit (genBind) mkSignature;
 
   # Collision fixtures: one bound arg `a` colliding with a module-system
   # `a` on the partial path (`config` stays unbound, so the module is not
@@ -30,7 +30,7 @@ let
   sigsOf = cfg: {
     wrap = (genBind.wrap cfg collideMod).signature;
     wrapAll = builtins.head (genBind.wrapAll cfg [ collideMod ]).signatures;
-    buildSignature = buildSignature { } {
+    mkSignature = mkSignature { } {
       module = collideMod;
       inherit (cfg) bindings;
       defaultMergeStrategy = "bind-wins";
@@ -63,7 +63,7 @@ in
       declared = {
         wrap = "bind-wins";
         wrapAll = "bind-wins";
-        buildSignature = "bind-wins";
+        mkSignature = "bind-wins";
       };
       annotation = "system-wins";
       runtime = "SYSTEM";
@@ -78,7 +78,7 @@ in
       declared = {
         wrap = "bind-wins";
         wrapAll = "bind-wins";
-        buildSignature = "bind-wins";
+        mkSignature = "bind-wins";
       };
       annotation = "system-wins";
       runtime = "BINDING";
@@ -93,6 +93,19 @@ in
       F1-annotation-only = "SYSTEM";
       F2-cfg-over-annotation = "BINDING";
       F3-cfg-system = "SYSTEM";
+    };
+  };
+
+  # The constructor is published as `mkSignature` only; the old name `buildSignature` is absent
+  # rather than a tombstone (no back-compat names).
+  flake.tests.signature.test-mk-signature-is-the-only-name = {
+    expr = {
+      mkSignature = genBind ? mkSignature;
+      buildSignature = genBind ? buildSignature;
+    };
+    expected = {
+      mkSignature = true;
+      buildSignature = false;
     };
   };
 
@@ -114,7 +127,7 @@ in
         routes = {
           wrap = row;
           wrapAll = row;
-          buildSignature = row;
+          mkSignature = row;
         };
       in
       {
@@ -128,7 +141,7 @@ in
   flake.tests.signature.test-basic-structure = {
     expr =
       let
-        sig = buildSignature { } {
+        sig = mkSignature { } {
           module =
             {
               host,
@@ -165,7 +178,7 @@ in
   flake.tests.signature.test-optional-arg-marked = {
     expr =
       let
-        sig = buildSignature { } {
+        sig = mkSignature { } {
           module =
             {
               host ? null,
@@ -189,7 +202,7 @@ in
   flake.tests.signature.test-merge-strategies-populated = {
     expr =
       let
-        sig = buildSignature { } {
+        sig = mkSignature { } {
           module =
             {
               host,
@@ -226,7 +239,7 @@ in
     expr =
       let
         sig =
-          buildSignature
+          mkSignature
             {
               vocabulary = [
                 "host"
@@ -259,7 +272,7 @@ in
     expr =
       let
         sig =
-          buildSignature
+          mkSignature
             {
               vocabulary = [
                 "host"
@@ -295,7 +308,7 @@ in
     expr =
       let
         sig =
-          buildSignature
+          mkSignature
             {
               vocabulary = [
                 "host"
@@ -327,7 +340,7 @@ in
   flake.tests.signature.test-non-function-empty-signature = {
     expr =
       let
-        sig = buildSignature { } {
+        sig = mkSignature { } {
           module = {
             services.nginx.enable = true;
           };

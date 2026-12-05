@@ -67,7 +67,7 @@ arg name:
   `"bind-wins"`, `"system-wins"` or `"error"`, and any other value is refused by name.
 
 `wrap` (single module) and `wrapAll` (batch) consume those maps and return a record
-`{ module; wrapped; validator; signature; advertisedArgs }`. `compose`/`composeWith` merge
+`{ module; wrapped; validator; signature; advertisedArgs }`. `overlayLayers`/`composeWith` merge
 binding sources upstream; `mkThunk` defers a binding that depends on the `config` fixpoint;
 `wrapIdentity` and `stripBindingArgs` post-process the wrapped module for NixOS key-dedup
 and advertised-arg hygiene. Nothing in the pipeline forces a binding value that the target
@@ -306,15 +306,15 @@ result.signature
 #   }
 ```
 
-`buildSignature` computes the signature from a module + binding config without performing wrapping.
+`mkSignature` computes the signature from a module + binding config without performing wrapping.
 
 ### Layered Composition
 
 Multiple binding sources (entity context, enrichment, pipes) compose with later layers shadowing earlier ones:
 
 ```nix
-# compose: plain attrset merge
-allBindings = genBind.compose [
+# overlayLayers: plain attrset merge
+allBindings = genBind.overlayLayers [
   entityBindings
   enrichmentBindings
   pipeBindings
@@ -541,7 +541,7 @@ Returns `{ module; wrapped; validator; signature; advertisedArgs }`.
   where nixpkgs refuses it; the foreign functor is an open defect)
 - `wrapped` — `true` if any binding was injected
 - `validator` — `mkMergeValidator` result for collision checking, `null` if no bindings matched
-- `signature` — `buildSignature` result
+- `signature` — `mkSignature` result
 - `advertisedArgs` — remaining formal args after binding injection
 
 ### `wrapAll`
@@ -668,10 +668,10 @@ provenance.format prov  # prov: { source; scope?; } | null
 
 Returns a formatted string (`"provided by 'source' at scope 'scope'"`) or `""` for `null`.
 
-### `compose`
+### `overlayLayers`
 
 ```nix
-compose layers  # layers: [ attrset ... ]
+overlayLayers layers  # layers: [ attrset ... ]
 ```
 
 Plain left-fold `//` across binding attrsets. Later layers shadow earlier ones.
@@ -701,10 +701,10 @@ stripBindingArgs bindingNames module
 
 Removes `bindingNames` from the module's advertised formal args. Works on function modules, attrset modules with `__functionArgs`, and functor modules without them. Returns the module unchanged if no args match or the module shape doesn't support stripping.
 
-### `buildSignature`
+### `mkSignature`
 
 ```nix
-buildSignature { provenance ? {}; vocabulary ? null; } { module; bindings; defaultMergeStrategy; mergeStrategies; }
+mkSignature { provenance ? {}; vocabulary ? null; } { module; bindings; defaultMergeStrategy; mergeStrategies; }
 ```
 
 Computes a signature record: `{ requires; bound; unsatisfied; declaredMergeStrategies }`.
@@ -767,7 +767,7 @@ Returns a terminal module-function that resolves `module` in a nested `crossEval
 ```
 External bindings (entity context, enrichment, pipes)
   | composed via
-compose / composeWith
+overlayLayers / composeWith
   | applied via
 wrap / wrapAll
   |-- builtins.functionArgs — inspect module signature
@@ -811,7 +811,7 @@ lib/
   contract.nix          — lazy binding contracts (mk, hasFields, isType, nonEmpty, apply)
   thunk.nix             — config thunk primitives (mkThunk, mkThunkFrom, isThunk, resolveThunks)
   provenance.nix        — blame formatting
-  compose.nix           — layered composition (compose, composeWith)
+  compose.nix           — layered composition (overlayLayers, composeWith)
   identity.nix          — NixOS module identity wrapping
   strip.nix             — binding arg stripping for NixOS compatibility
   signature.nix         — module signature inference

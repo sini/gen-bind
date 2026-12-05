@@ -159,10 +159,10 @@ in
       };
       expected = {
         options = [
-          "buildSignature"
           "configGate"
           "contract.mk"
           "crossEval"
+          "mkSignature"
           "resolveThunks"
           "wrap"
           "wrapAll"
@@ -173,7 +173,6 @@ in
           "crossing.mkHostedTerminal.adapter"
         ];
         records = [
-          "buildSignature"
           "crossing.binding.plain"
           "crossing.binding.scoped"
           "crossing.binding.termed"
@@ -184,6 +183,7 @@ in
           "crossing.mkHostedTerminal"
           "crossing.placement"
           "mkMergeValidator"
+          "mkSignature"
           "resolveThunks"
         ];
       };
@@ -293,9 +293,9 @@ in
       expected = {
         unclassified = [ ];
         surfaceOptionDoors = [
-          "buildSignature"
           "configGate"
           "crossEval"
+          "mkSignature"
           "resolveThunks"
           "wrap"
           "wrapAll"

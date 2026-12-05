@@ -4,7 +4,7 @@
 # Later layers shadow earlier ones for matching keys.
 #
 # Academic: Leijen 2005 §2 — extension with scoped labels. Free extension
-# retains previous fields but selection returns the most recent. Our compose
+# retains previous fields but selection returns the most recent. Our overlayLayers
 # is the simpler attrset //, where later layers overwrite.
 { prelude }:
 let
@@ -40,7 +40,7 @@ let
       );
 in
 {
-  compose = layers: builtins.foldl' (acc: layer: acc // layer) { } layers;
+  overlayLayers = layers: builtins.foldl' (acc: layer: acc // layer) { } layers;
 
   composeWith =
     layers:

@@ -132,8 +132,8 @@ in
       on.adapt = _: { v = 1; };
       run = f: ((f (_: true) readsArg) { inherit lib; }).config.content.x;
     };
-    buildSignature = {
-      door = genBind.buildSignature;
+    mkSignature = {
+      door = genBind.mkSignature;
       optional = [
         "provenance"
         "vocabulary"
@@ -169,8 +169,8 @@ in
   ];
 
   records = {
-    buildSignature = {
-      step = genBind.buildSignature { };
+    mkSignature = {
+      step = genBind.mkSignature { };
       required = [
         "module"
         "bindings"
@@ -179,7 +179,7 @@ in
       ];
       good = signatureRecord;
       drop = "mergeStrategies";
-      guardedBy = "buildSignature";
+      guardedBy = "mkSignature";
     };
     resolveThunks = {
       step = genBind.resolveThunks { };

@@ -1,10 +1,10 @@
 { lib, genBind, ... }:
 let
-  inherit (genBind) compose composeWith wrap;
+  inherit (genBind) overlayLayers composeWith wrap;
 in
 {
   flake.tests.compose.test-later-shadows-earlier = {
-    expr = compose [
+    expr = overlayLayers [
       {
         host = "a";
         user = "x";
@@ -18,7 +18,7 @@ in
   };
 
   flake.tests.compose.test-empty-layers = {
-    expr = compose [
+    expr = overlayLayers [
       { }
       { x = 1; }
       { }
@@ -108,6 +108,19 @@ in
     expr =
       (builtins.tryEval (builtins.seq (wrap (composeWith [ { mergeStrategies = "s"; } ])) null)).success;
     expected = false;
+  };
+
+  # The `//` overlay is published as `overlayLayers` only: `compose` names gen-graph's composition,
+  # and the old name is absent rather than a tombstone (no back-compat names).
+  flake.tests.compose.test-overlay-layers-is-the-only-name = {
+    expr = {
+      overlayLayers = genBind ? overlayLayers;
+      compose = genBind ? compose;
+    };
+    expected = {
+      overlayLayers = true;
+      compose = false;
+    };
   };
 
   flake.testsError.compose.test-composeWith-names-a-non-attrset-field = {

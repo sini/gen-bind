@@ -17,7 +17,7 @@
 # supplied form evaluates clean with that same `throw` installed.
 #
 # The keys are the siblings this shim constructs:
-#   prelude — `buildSignature`'s `.bound` field is built by `prelude.genAttrs` over the bound
+#   prelude — `mkSignature`'s `.bound` field is built by `prelude.genAttrs` over the bound
 #             argument names, so forcing it is what drives the call through gen-prelude rather than
 #             merely returning a record gen-bind assembled on its own.
 #   algebra — the term algebra BodyTerm is built in.
@@ -269,7 +269,7 @@ in
   flake.tests.entry.test-standalone-entry-constructs-its-siblings = {
     expr = {
       prelude =
-        (entry.buildSignature { } {
+        (entry.mkSignature { } {
           module =
             {
               a ? null,
