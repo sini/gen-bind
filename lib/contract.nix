@@ -42,7 +42,6 @@ in
       }
       (
         o: check: {
-          __contract = true;
           # The record carries `check` itself; the door fires when `check` is first read
           # (den-hoag-k0whn).
           check = if builtins.isFunction check then check else applicable.door "contract.mk" "check" check;
@@ -58,7 +57,6 @@ in
     fields:
     if builtins.isList fields && builtins.all builtins.isString fields then
       {
-        __contract = true;
         check = v: builtins.all (f: v ? ${f}) fields;
         message = "value must have fields: ${builtins.concatStringsSep ", " fields}";
         blame = null;
@@ -78,7 +76,6 @@ in
     type:
     if builtins.elem type typeNames then
       {
-        __contract = true;
         check = v: builtins.typeOf v == type;
         message = "value must be of type ${type}";
         blame = null;
@@ -89,7 +86,6 @@ in
       }, not one of ${builtins.concatStringsSep ", " (map builtins.toJSON typeNames)}";
 
   nonEmpty = {
-    __contract = true;
     check =
       v:
       if builtins.isList v then

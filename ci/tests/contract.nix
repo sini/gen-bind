@@ -3,13 +3,17 @@ let
   inherit (genBind) contract provenance;
 in
 {
-  flake.tests.contract.test-mk-creates-marker = {
-    expr =
-      (contract.mk {
+  flake.tests.contract.test-mk-creates-record = {
+    expr = builtins.attrNames (
+      contract.mk {
         message = "ok";
-      } (_: true))
-        ? __contract;
-    expected = true;
+      } (_: true)
+    );
+    expected = [
+      "blame"
+      "check"
+      "message"
+    ];
   };
 
   flake.tests.contract.test-hasFields-pass = {

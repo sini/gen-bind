@@ -100,7 +100,6 @@ let
       use =
         x:
         genBind.contract.apply {
-          __contract = true;
           check = x;
           message = "m";
         } 1 null;
@@ -241,7 +240,6 @@ in
     };
     test-contract-apply-names-check-on-a-hand-built-record = {
       expr = genBind.contract.apply {
-        __contract = true;
         check = {
           __functor = _: 5;
         };
