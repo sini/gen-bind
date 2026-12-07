@@ -1,9 +1,9 @@
 # Standalone (non-flake) entry. Flake consumers should use the `.lib` output.
 #
 # gen-bind is nixpkgs-lib-free (purity remediation): its two dependencies are gen-prelude and
-# gen-algebra (the term algebra BodyTerm was extracted into, den-hoag-lwbb1 unit 1). The extent
-# peer read resolves through the carriage's injected `engine` (gen-scope's one calculus,
-# den-hoag-gayc), so gen-graph is no longer a dependency.
+# gen-algebra (the term algebra BodyTerm was extracted into). The extent
+# peer read resolves through the carriage's injected `engine` (gen-scope's one calculus),
+# so gen-graph is no longer a dependency.
 #
 # THREE CHANNELS, ONE PRECEDENCE, AND NONE OF THEM IS A PROBE. A named formal per dependency wins;
 # the `inputs` bag is next, tested by attrset membership so a supplied-but-throwing value throws as

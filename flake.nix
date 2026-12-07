@@ -6,13 +6,13 @@
   # locally-vendored helpers (lib/module-convention.nix) — but imports no
   # `nixpkgs.lib`. TWO dependencies, both pure and nixpkgs-lib-free: gen-prelude,
   # and gen-algebra, whose first-order term algebra BodyTerm was extracted into and
-  # this library instantiates (den-hoag-lwbb1 unit 1). gen-graph left with the
-  # one-calculus migration (den-hoag-gayc U2d): the extent peer read resolves through
+  # this library instantiates. gen-graph left with the
+  # one-calculus migration: the extent peer read resolves through
   # the carriage's injected `engine` (gen-scope's `resolve`), so this library reads
   # no gen-graph surface.
   inputs = {
     gen-prelude.url = "github:sini/gen-prelude";
-    # The term algebra BodyTerm was extracted into (den-hoag-lwbb1 unit 1). gen-algebra declares no
+    # The term algebra BodyTerm was extracted into. gen-algebra declares no
     # inputs, so there is nothing to `follows`.
     gen-algebra.url = "github:sini/gen-algebra";
   };
