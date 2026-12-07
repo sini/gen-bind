@@ -101,14 +101,14 @@ let
 in
 {
   # Q1a: the den fan-out. One `{ user, ... }` fragment, alice and bob, one host target.
-  flake.tests.crossing-binding-origin.test-bme8i-fanout-two-values-one-target-are-two-crossings = {
+  flake.tests.crossing-binding-origin.test-fanout-two-values-one-target-are-two-crossings = {
     expr = outcome (x.merge (link "igloo" alice) (link "igloo" bob));
     expected = {
       nodes = 2;
     };
   };
 
-  flake.tests.crossing-binding-origin.test-bme8i-binding-relatum-carries-the-value = {
+  flake.tests.crossing-binding-origin.test-binding-relatum-carries-the-value = {
     expr = [
       ((node (link "igloo" alice)).binding == (node (link "igloo" bob)).binding)
       (
@@ -123,7 +123,7 @@ in
   };
 
   # Q1b (E2): one written binding under two declared origins, refused by name in both orders.
-  flake.tests.crossing-binding-origin.test-bme8i-different-origins-refuse-by-name = {
+  flake.tests.crossing-binding-origin.test-different-origins-refuse-by-name = {
     expr = [
       (outcome (x.merge (link "igloo" aliceHere) (link "igloo" aliceElsewhere)))
       (outcome (x.merge (link "igloo" aliceElsewhere) (link "igloo" aliceHere)))
@@ -144,7 +144,7 @@ in
   };
 
   # The stated obligation: one file, one origin, two bodies. The attribute's position separates them.
-  flake.tests.crossing-binding-origin.test-bme8i-same-file-different-bodies-refuse-by-name = {
+  flake.tests.crossing-binding-origin.test-same-file-different-bodies-refuse-by-name = {
     expr = outcome (x.merge (link "igloo" aliceV1) (link "igloo" aliceV2));
     expected = {
       refused = "crossing-origin-conflict";
@@ -152,7 +152,7 @@ in
   };
 
   # A gate's branches meet through the same union.
-  flake.tests.crossing-binding-origin.test-bme8i-gate-branches-declared-apart-refuse-by-name = {
+  flake.tests.crossing-binding-origin.test-gate-branches-declared-apart-refuse-by-name = {
     expr = outcome (
       x.gate {
         enum = [
@@ -172,7 +172,7 @@ in
   };
 
   # Origins and value identities are total: absent and null are refused at registration.
-  flake.tests.crossing-binding-origin.test-bme8i-absent-or-null-origin-refuses = {
+  flake.tests.crossing-binding-origin.test-absent-or-null-origin-refuses = {
     expr = map (r: r.refusal.witness.entries or "registered") [
       (registerWith { origins = { }; })
       (registerWith { origins.user = null; })
@@ -193,7 +193,7 @@ in
     ];
   };
 
-  flake.tests.crossing-binding-origin.test-bme8i-absent-value-identity-refuses = {
+  flake.tests.crossing-binding-origin.test-absent-value-identity-refuses = {
     expr = (registerWith { valueIdentities = { }; }).refusal.witness.entries or "registered";
     expected = [
       {
@@ -205,7 +205,7 @@ in
 
   # Controls: one declaration reached twice collapses, whether as one value or one file
   # imported twice (the case Nix `==` split by evaluator); distinct targets never meet.
-  flake.tests.crossing-binding-origin.test-control-bme8i-one-declaration-reached-twice-collapses = {
+  flake.tests.crossing-binding-origin.test-control-one-declaration-reached-twice-collapses = {
     expr = [
       (outcome (x.merge (link "igloo" alice) (link "igloo" alice)))
       (outcome (x.merge (link "igloo" imported) (link "igloo" importedAgain)))
@@ -216,21 +216,21 @@ in
     ];
   };
 
-  flake.tests.crossing-binding-origin.test-control-bme8i-host-by-user-cells-are-two-crossings = {
+  flake.tests.crossing-binding-origin.test-control-host-by-user-cells-are-two-crossings = {
     expr = outcome (x.merge (link "igloo/alice" alice) (link "igloo/bob" bob));
     expected = {
       nodes = 2;
     };
   };
 
-  flake.tests.crossing-binding-origin.test-control-bme8i-a-total-supply-registers = {
+  flake.tests.crossing-binding-origin.test-control-a-total-supply-registers = {
     expr = x.isOk (registerWith { });
     expected = true;
   };
 
   # R2: `mapAttrs`-built bindings carry no position, so an equal-origin pair cannot show it was
   # declared once. Two bodies under one origin refuse by name rather than dropping one.
-  flake.tests.crossing-binding-origin.test-bme8i-positionless-pair-refuses-by-name = {
+  flake.tests.crossing-binding-origin.test-positionless-pair-refuses-by-name = {
     expr = [
       (outcome (x.merge (link "igloo" (mapped (_: "alice-v1"))) (link "igloo" (mapped (_: "alice-v2")))))
       (node (link "igloo" (mapped (_: "alice")))).site
@@ -243,7 +243,7 @@ in
 
   # R2's price, pinned: ONE positionless supply reached twice refuses too, since nothing shows it
   # is one declaration.
-  flake.tests.crossing-binding-origin.test-bme8i-positionless-supply-reached-twice-refuses = {
+  flake.tests.crossing-binding-origin.test-positionless-supply-reached-twice-refuses = {
     expr =
       let
         once = mapped (_: "alice");
@@ -260,7 +260,7 @@ in
   # survives, so the survivor depends on merge order. The caller's contract is a per-occurrence
   # origin. The exception retires with the declaration key, and
   # this cell flips then, deliberately; it pins the released behaviour, not a guarantee.
-  flake.tests.crossing-binding-origin.test-exception-yqz1j-one-site-two-closures-collapses-order-dependently = {
+  flake.tests.crossing-binding-origin.test-exception-one-site-two-closures-collapses-order-dependently = {
     expr = map (m: map (n: n.record.body null) (builtins.attrValues m.value.nodes)) [
       (x.merge (link "igloo" (factory (_: "alice-v1"))) (link "igloo" (factory (_: "alice-v2"))))
       (x.merge (link "igloo" (factory (_: "alice-v2"))) (link "igloo" (factory (_: "alice-v1"))))
