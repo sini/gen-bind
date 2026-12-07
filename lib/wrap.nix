@@ -57,7 +57,7 @@ let
   #
   # (iii) THE ARGUED IMPOSSIBILITY OF CLOSING IT BY CONSTRUCTION: there is no
   # crossing route through an Adapter to close, so a by-construction repair is not
-  # available to this unit — there is nothing here for `den-hoag-i546n` to fix.
+  # available to this unit — there is nothing here to fix.
   # Opening one (adding a `contracts` Adapter position) would be a reach widening,
   # out of scope for a record that only prices what already exists.
   #
@@ -90,7 +90,7 @@ let
       builtins.isAttrs (bindings.${name} or null) && (bindings.${name} or { }) ? _mergeStrategy
     then
       # The annotation lives inside a binding value, so it is decoded where it is read: decoding it
-      # when `wrap opts` is formed would force the value (den-hoag-bvpuo).
+      # when `wrap opts` is formed would force the value.
       mergeStrategyLib.cores.decodePolicy (
         shown: "gen-bind: binding '${name}' has `_mergeStrategy` ${shown}"
       ) bindings.${name}._mergeStrategy
@@ -142,7 +142,7 @@ let
         };
 
         # ★★★ ADR-0023 (b) SITE 3 — the value-shape sniff is RETIRED. Selection is
-        # now BY DECLARATION (`den-hoag-i546n`, the 2026-09-16 thunk-channel spec,
+        # now BY DECLARATION (the 2026-09-16 thunk-channel spec,
         # construction 2c): `thunkBindings` is a REQUIRED Adapter member
         # (`crossing-adapter.nix`'s `required`), validated by `mkAdapter` and READ
         # by `close` (`crossing.nix`) before a crossing's value ever reaches this
@@ -211,8 +211,8 @@ let
         # assertion thunk is not forced until the consumer demands it.
         #
         # `system-wins` serves the hosted module system's value, read by the same `systemArg` the
-        # validator's collision test reads, so the value and the warning cannot disagree
-        # (den-hoag-34i06). With no system value a `system-wins` key falls through to the thunk and
+        # validator's collision test reads, so the value and the warning cannot disagree.
+        # With no system value a `system-wins` key falls through to the thunk and
         # binding arms. The `let` costs one unforced thunk per demanded bound arg under every policy;
         # `systemArg` itself runs only under `system-wins`. Deciding presence there reads the names
         # of `config._module.args`, so a module whose attribute STRUCTURE depends on its
@@ -257,7 +257,7 @@ let
         # Remaining args after stripping bound ones
         remainingArgs = builtins.removeAttrs moduleArgs boundArgNames;
 
-        # `...` is invisible to `functionArgs`; gen-prelude's `patternOf` reads it (den-hoag-a48xt).
+        # `...` is invisible to `functionArgs`; gen-prelude's `patternOf` reads it.
         shape = prelude.patternOf module;
         open = shape.kind == "set" && shape.ellipsis;
       in
@@ -265,15 +265,15 @@ let
         # Fully applied — every formal is bound; the result is still a function of
         # the module system's call args, which no formal advertises, so that
         # `system-wins` reads the hosted system's value on this path as on every
-        # other (den-hoag-34i06, owner-ruled 2026-10-05). A hand caller with no
+        # other (owner-ruled 2026-10-05). A hand caller with no
         # module system applies it to `{ }`. The call args are forwarded to the
         # module only when its pattern is a set carrying `...` (`a@{ host, ... }:`),
-        # as the partial-app branch does and nixpkgs serves (den-hoag-4uta7); the
+        # as the partial-app branch does and nixpkgs serves; the
         # bound values win. Two shapes keep the bound-only call: a closed set
         # pattern (nixpkgs refuses the extra args; gen serves the declared formals
         # — enumerated divergence, ADR-0025 item 1) and a FOREIGN published functor
-        # over `args:` whose inner pattern no reader sees (open defect,
-        # den-hoag-fully-bound-functor-call-args-vsu8s). gen-bind's own partial output
+        # over `args:` whose inner pattern no reader sees (open defect).
+        # gen-bind's own partial output
         # over an open module shows `...` (the partial branch below), so it is forwarded to.
         # The fully-applied path is thunk-aware (consistent with the partial-app
         # branch below): a bound arg may still carry a __configThunk (e.g. a
@@ -317,8 +317,8 @@ let
               })
             );
           # The wrapper over an open module keeps its `...`, so a later `wrap` that binds the
-          # rest reads it through this functor and forwards the call args
-          # (den-hoag-fully-bound-functor-call-args-vsu8s).
+          # rest reads it through this functor and forwards the call args.
+          #
           wrapper = if open then moduleCallArgs@{ ... }: call moduleCallArgs else call;
 
           wrappedModule = moduleConvention.setFunctionArgs wrapper remainingArgs;
@@ -340,7 +340,7 @@ let
       anyWrapped = builtins.any (r: r.wrapped) results;
       # Every sub-import's validator reads the same module args and their warnings concatenate, as
       # `wrapAll`'s own `.all` does for top-level modules: keeping one would leave the other imports'
-      # collisions unwarned, and an `error` import's refusal unraised (den-hoag-34i06). The
+      # collisions unwarned, and an `error` import's refusal unraised. The
       # composite keeps the validator's lazy `{ warnings }` shape.
       validators = builtins.filter (v: v != null) (builtins.map (r: r.validator) results);
       validator =
@@ -437,7 +437,7 @@ let
       all = mods ++ vals;
     };
 
-  # THE PUBLISHED DOORS (den-hoag-7gp66 P2, R7): `wrap opts module` and `wrapAll opts modules`.
+  # THE PUBLISHED DOORS: `wrap opts module` and `wrapAll opts modules`.
   # Every field of the old one-record call but the module(s) is defaulted, so those fields are the
   # OPTIONS — one closed set, first, checked when `wrap opts` is formed — and the module, the value
   # wrapped, is the subject, last. The accepted set is `defaultCfg`'s own keys, read rather than
@@ -446,8 +446,8 @@ let
   # `bindFormals`, and `wrapImportsModule` per import).
   #
   # The two cfg-level policy fields are caller DATA with a closed codomain, so they are decoded with
-  # the keys, when `wrap opts` is formed, each refusal naming the field the caller wrote
-  # (den-hoag-bvpuo). A value's own `_mergeStrategy` is decoded where `resolvePolicy` reads it.
+  # the keys, when `wrap opts` is formed, each refusal naming the field the caller wrote.
+  # A value's own `_mergeStrategy` is decoded where `resolvePolicy` reads it.
   checkPolicies =
     door: o:
     let

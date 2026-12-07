@@ -226,7 +226,7 @@ let
   o6GreenHanded = o2AlphaAdapter.peerRelation;
 
   # ════════════════════════════════════════════════════════════════════════
-  # LIFT EQUIVALENCE (den-hoag-gayc design §5.4) — the lifted `peer` step is
+  # LIFT EQUIVALENCE — the lifted `peer` step is
   # the one-hop read of `peersOf`, and a planted edge is seen
   # ════════════════════════════════════════════════════════════════════════
   # An ASYMMETRIC relation, so the equivalence is not the complete relation's
@@ -556,7 +556,7 @@ in
     };
   };
 
-  # THE RETIRED CARRIAGE IS REFUSED, NOT SERVED (den-hoag-gayc U2d). The pre-migration carriage —
+  # THE RETIRED CARRIAGE IS REFUSED, NOT SERVED. The pre-migration carriage —
   # a gen-graph labeled record as `peerGraph` beside `marksOf`, with no `peersOf` and no `engine` —
   # was served by a facade until gen-demo migrated; with the facade gone it meets the current
   # door, which names the first required field it lacks.
@@ -573,7 +573,7 @@ in
         readerId = "alpha";
       }).peerRelation.admitted;
     expectedError.type = "ThrownError";
-    # gen-prelude's refusal text, composed with the door's own literal required set (den-hoag-7jltk).
+    # gen-prelude's refusal text, composed with the door's own literal required set.
     expectedError.msg =
       "^"
       + prelude.escapeRegex (

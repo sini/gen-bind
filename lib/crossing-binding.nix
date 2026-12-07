@@ -65,7 +65,7 @@ let
     tag: m: build:
     if !(builtins.isString m) || !(prelude.elem m marks) then markRefusal tag m else build;
 
-  # The four constructors are `prelude.door`s over R5's data record (den-hoag-ekum1): open, every
+  # The four constructors are `prelude.door`s over R5's data record: open, every
   # field required, as gen-bind's other required-record doors are. A missing field, and so a
   # misspelt one (every field is required, so `vaule` in place of `value` leaves `value` missing), is
   # refused by name and catchably, where the native closed formal each replaces aborted uncatchably

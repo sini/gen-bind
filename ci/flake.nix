@@ -27,7 +27,7 @@
     # fetch when called with `{ }`, so this one input pulls in no further gen-bind
     # input — `gen-bind` gains no edge onto gen-aspects through it.
     gen-delivery.url = "github:sini/gen-delivery";
-    # gen-algebra is the LIBRARY's own dependency (its term algebra, den-hoag-lwbb1 unit 1), passed
+    # gen-algebra is the LIBRARY's own dependency (its term algebra), passed
     # to `../lib` below as `algebra`; it declares no inputs, so there is nothing to `follows`.
     gen-algebra.url = "github:sini/gen-algebra";
     # ★★ gen-view IS ALSO A TEST DEPENDENCY ONLY — O-6's oracle (spec §3) reads

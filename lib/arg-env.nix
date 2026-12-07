@@ -20,7 +20,7 @@
 # — but ONLY via a `lib` the TERMINAL threads in at the crossing (adaptArgs/configGate read
 # `args.lib`; crossEval takes `lib` as a parameter). gen-bind itself imports no `nixpkgs.lib`.
 #
-# Door checks (den-hoag-7gp66, P1 unit 7): `crossEval` and `configGate` are mixed doors
+# Door checks: `crossEval` and `configGate` are mixed doors
 # (§v1.2, closed overall); `adaptArgs` is a record door (open, R5). Every unknown field is
 # refused by name and catchably rather than aborting Nix's own uncatchable arity check.
 { prelude }:
@@ -50,8 +50,8 @@ let
   # Laziness: `evalModules` builds config lazily; the RESULT is a WHNF attrset and no slice
   # config value is forced until `.config.<key>` is demanded.
   #
-  # `crossEval { specialArgs ? { }; moduleArgs ? null; absorb ? true; } lib module` (den-hoag-7gp66
-  # P2, R7): the options are one closed set, first, checked when `crossEval opts` is formed (a
+  # `crossEval { specialArgs ? { }; moduleArgs ? null; absorb ? true; } lib module`:
+  # the options are one closed set, first, checked when `crossEval opts` is formed (a
   # `prelude.door`); the terminal `lib` is configuration and the `module` is the subject, last.
   # `crossEvalCore` is the unchecked core `configGate` calls.
   crossEvalCore =
@@ -91,10 +91,10 @@ in
   # `specialArgs` is caller-only (see crossEval). Laziness: `adapt` and `module` are forced
   # only when the returned function is applied by `evalModules`, never at construction.
   #
-  # `adaptArgs adapt module` (den-hoag-7gp66 P2, R7): positional, the derivation of the arg
+  # `adaptArgs adapt module`: positional, the derivation of the arg
   # environment as configuration and the placed module as the subject, last.
   #
-  # `adapt` meets the applicability door (den-hoag-k0whn, `applicable.nix`) where it is applied, so
+  # `adapt` meets the applicability door (`applicable.nix`) where it is applied, so
   # the laziness above is unchanged and a value Nix cannot apply is refused by name, catchably.
   adaptArgs = adapt: module: args: {
     imports = [ module ];
@@ -146,11 +146,11 @@ in
   #
   # (iii) THE ARGUED IMPOSSIBILITY OF NEEDING ONE: there is no crossing route
   # through an Adapter to close, so a by-construction repair is not available to
-  # this unit — there is nothing here for `den-hoag-i546n` to fix. Wiring
+  # this unit — there is nothing here to fix. Wiring
   # `bindArgEnv` to this function on some future Adapter is a reach widening,
   # out of scope for a record that only prices what already exists.
   #
-  # `configGate { adapt ? (_: { }); absorb ? true; } gate module` (den-hoag-7gp66 P2, R7): the
+  # `configGate { adapt ? (_: { }); absorb ? true; } gate module`: the
   # options are one closed set, first (a `prelude.door`); the gate is configuration and the module
   # the subject, last.
   configGate =
@@ -165,7 +165,7 @@ in
       (
         o: gate: module:
         let
-          # Bound lazily, so each door fires where its value is first applied (den-hoag-k0whn).
+          # Bound lazily, so each door fires where its value is first applied.
           gate' = if builtins.isFunction gate then gate else applicable.door "configGate" "gate" gate;
           adapt =
             let

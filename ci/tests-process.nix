@@ -1,4 +1,4 @@
-# THE PER-PROCESS RUNNER (den-hoag-ien5k G6). Evaluates each cell in `tests-process-cells.nix` in its
+# THE PER-PROCESS RUNNER. Evaluates each cell in `tests-process-cells.nix` in its
 # OWN evaluator process and asserts on the exit status, the printed value and the evaluator's thunk
 # count — gen-aspects' `ci/tests-process.nix` is the pattern. A count is evidence only for the
 # evaluator that computed it, so as `apps.<system>.tests-process` it calls the `nix-instantiate` on

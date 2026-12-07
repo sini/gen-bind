@@ -232,7 +232,7 @@ let
   # (`crossing.nix`). The narrowing above was not wrong to keep the channel
   # shut for the five that remain; an execution authorization is not a
   # convenience member, and this is why it alone was reopened.
-  # ★★ THE ADAPTER CARRIAGE IS A CLOSED DOOR (den-hoag-54al9, ADR-0025 item 1): five required
+  # ★★ THE ADAPTER CARRIAGE IS A CLOSED DOOR (ADR-0025 item 1): five required
   # members and three optional ones, and no others. Its key set is TOTAL: an open (R5) door would
   # admit a misspelt `thunkBngings` beside the five, which reads as `null` below, and the raw marker
   # would cross verbatim into the target with no refusal. So a missing member, which the native
@@ -266,7 +266,7 @@ let
     admits = _: false;
   };
 
-  # THE RECORD (den-hoag-7gp66 P2, R7 (a)): the injected evaluator, the config locator and the
+  # THE RECORD: the injected evaluator, the config locator and the
   # class are three configuration operands of a constructor with no subject and no order among
   # them, so they stay ONE required-argument record. It is a `prelude.door` (open, R5): a missing
   # field is refused by name, catchably, when the record is applied. The nested `.adapter` it
@@ -287,7 +287,7 @@ let
         let
           inherit (args) class;
           # Bound lazily: `evaluator` meets the door where `wrapUnit` applies it, and the published
-          # `locateConfig` where it is first read, still the caller's own value (den-hoag-k0whn).
+          # `locateConfig` where it is first read, still the caller's own value.
           # `locateConfig` is carried, not applied, so the Terminal field's `null` arm passes too.
           evaluator =
             if builtins.isFunction args.evaluator then
@@ -327,7 +327,7 @@ let
 
               # ── the peer-relation bound (Q5 Arm A) ──────────────────────────
               # `extent`'s keys LIFTED to an evaluated scope, and resolved by the one
-              # calculus (den-hoag-gayc; ADR-0026's marks are read in every resolution):
+              # calculus (ADR-0026's marks are read in every resolution):
               # one `peer` step from `readerId`, each edge admitted or withheld by the
               # marks at its source. The lifted scope's node set is NOT the bound (it is
               # the whole class) — the bound is the admitted-key restriction of
@@ -408,8 +408,8 @@ let
               # MODULE. A consumer whose class module binds every formal
               # (`allMatched == true`) is placed as a SUBSTRATE-AUTHORED lambda of
               # the module system's call args, advertising no formals, so that
-              # `system-wins` can read the hosted value there (den-hoag-34i06,
-              # owner-ruled 2026-10-05); the price below is owed on it as on the
+              # `system-wins` can read the hosted value there (owner-ruled
+              # 2026-10-05); the price below is owed on it as on the
               # partial-application branch. A consumer with no formal bound at all
               # is placed unchanged (passthrough), and this site never touches it.
               #
@@ -547,8 +547,8 @@ let
   # `locateConfig = null` — an outputs terminal produces outputs, not an evaluated
   # config, and saying so visibly is what §2.3.3(b) requires of the field.
   #
-  # `mkOutputsTerminal evaluate` is POSITIONAL, with no door (R7 i′; den-hoag-7gp66
-  # P2 rule 4): `evaluate` is its sole operand, and a positional step is a plain
+  # `mkOutputsTerminal evaluate` is POSITIONAL, with no door (R7 i′):
+  # `evaluate` is its sole operand, and a positional step is a plain
   # lambda that publishes no field contract.
   #
   # Totality of `evaluate`: a non-function is refused by name, catchably, at the

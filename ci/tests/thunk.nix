@@ -338,7 +338,7 @@ in
     };
   };
 
-  # ══ A FUNCTOR `fn` IS SERVED AS ITS LAMBDA TWIN (den-hoag-pcfmm) ═══════════
+  # ══ A FUNCTOR `fn` IS SERVED AS ITS LAMBDA TWIN ═══════════
   #
   # WHAT A FAILING RUN LOOKS LIKE: the runner aborts UNCATCHABLY on the first functor with Nix's
   # `'functionArgs' requires a function`, and no cell in this file reports. `published` reads `host`

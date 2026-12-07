@@ -37,8 +37,8 @@
 #
 # ★★★ O-INJ-2 IS NOT HERE, AND ITS ABSENCE IS A DECISION. It requires a real
 # `composed.values` produced by `compose`, which gen-bind cannot reach —
-# gen-bind depends on gen-prelude and gen-algebra (only its term algebra,
-# den-hoag-lwbb1 unit 1), and neither reaches `compose`. It was RUN as an evaluation
+# gen-bind depends on gen-prelude and gen-algebra (only its term algebra),
+# and neither reaches `compose`. It was RUN as an evaluation
 # and its verdict is recorded at the site it governs, in
 # `lib/crossing-adapter-set.nix`'s ADR-0023 declaration. Its nearest landed
 # neighbour is gen-flake's `ci/tests/flake-module.nix`
@@ -1040,7 +1040,7 @@ in
   # O10 (A) of the one-calculus design) and `marksOf` an optional one (D4) —
   # none of them is the retired framework name either, so the property this
   # oracle tests (no `nodes` among the carriage formals) is unaffected.
-  # ★ THE ADAPTER IS A `prelude.door` (den-hoag-54al9), a functor, so the reader is
+  # ★ THE ADAPTER IS A `prelude.door`, a functor, so the reader is
   # gen-prelude's functor-aware `functionArgs` (the builtin aborts on a functor),
   # and the formal set is the door's published contract: the five required members
   # and the three optional ones, `marksOf`, `passthrough` and `thunkBindings`.
@@ -1370,7 +1370,7 @@ in
     expected = null;
   };
 
-  # ══ B1 — THE OUTPUTS TERMINAL IS VERBATIM AND NULL-POSITION (den-hoag-52hn7) ══
+  # ══ B1 — THE OUTPUTS TERMINAL IS VERBATIM AND NULL-POSITION ══
   #
   # `wrapUnit` IS `evaluate` applied to the Body, and nothing else: no position is
   # offered, no config is located, and the record is a well-formed Adapter. A

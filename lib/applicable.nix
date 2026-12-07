@@ -1,11 +1,11 @@
-# What Nix can apply (den-hoag-k0whn): the door of every intake that APPLIES a caller's value and
+# What Nix can apply: the door of every intake that APPLIES a caller's value and
 # never reads its formals. (A site that reads formals uses nixpkgs' one-level `isFunction` domain
-# instead: `wrap.nix`, `signature.nix`, `thunk.nix`, den-hoag-k5ohf.)
+# instead: `wrap.nix`, `signature.nix`, `thunk.nix`.)
 #
 # Nix calls a function directly, and calls a set carrying `__functor` by pushing the set itself
 # and calling its `__functor` (`callFunction`'s functor arm): `f x` is `(f.__functor f) x`, and
-# `__functor` may itself be such a set. The machine is gen-prelude's `applicability`
-# (den-hoag-b6nyh), one definition for the roster: it answers true when Nix's call reaches a function
+# `__functor` may itself be such a set. The machine is gen-prelude's `applicability`,
+# one definition for the roster: it answers true when Nix's call reaches a function
 # with nothing left to push, false when Nix would call a non-function or a pattern that cannot bind
 # the pushed set, and null when no answer comes within `applicableLevels` `__functor` steps.
 # Applicability is only semi-decidable (a `__functor` may return its own set forever, and Nix's call

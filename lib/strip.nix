@@ -9,7 +9,7 @@
 # advertised interface to match reality. (Currying / residual arity is lambda
 # calculus, not a specific Reynolds 1972 section — §4 is Abstract Syntax; the
 # paper's only partial-application artifact is §6's EQ2 record.)
-# `stripBindingArgs bindingNames module` (den-hoag-7gp66 P2, R7): positional, the names to strip
+# `stripBindingArgs bindingNames module`: positional, the names to strip
 # as configuration and the module as the subject, last; positional arity is structural, so it
 # carries no field check.
 { prelude }:

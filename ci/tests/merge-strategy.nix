@@ -91,7 +91,7 @@ in
     expected = true;
   };
 
-  # THE RESULT DOOR (den-hoag-d65u4): `resolvePolicy`'s codomain is the three declared policies, so a
+  # THE RESULT DOOR: `resolvePolicy`'s codomain is the three declared policies, so a
   # result outside them is refused by name, catchably, where a collision reads it. WHAT A FAILING RUN
   # LOOKS LIKE: without the door, every shape below is read as `bind-wins` and the validator returns
   # the bind-wins warning, so each `success` reads `true`.
@@ -173,7 +173,7 @@ in
   };
 
   # The wrap route: a misspelled `mergeStrategies` entry, which used to warn `bind-wins` at a
-  # collision, is refused. `wrap`'s door refuses it when `wrap opts` is formed (den-hoag-bvpuo), so
+  # collision, is refused. `wrap`'s door refuses it when `wrap opts` is formed, so
   # it never reaches the validator.
   flake.tests.merge-strategy.test-wrap-misspelled-strategy-is-refused = {
     expr =

@@ -8,13 +8,13 @@
 # is the simpler attrset //, where later layers overwrite.
 { prelude }:
 let
-  # A `composeWith` layer is a CLOSED record whose four fields are all optional (den-hoag-ekum1). It
+  # A `composeWith` layer is a CLOSED record whose four fields are all optional. It
   # is a `prelude.door`, so a misspelt field is refused by name and catchably, where the native
   # closed formal it replaces aborted uncatchably (ADR-0025 item 1). Bound once, outside the fold,
   # so a `{ }` layer takes the door's fast path. Each layer is checked as the fold reaches it —
   # `seq`, not a lazy `let` — so a bad layer is refused when `composeWith layers` is formed, whether
   # or not a field of the result is read. Each field is itself a record, so a non-attrset one is
-  # refused by name at the same point (den-hoag-bvpuo), where the fold's `//` aborted uncatchably.
+  # refused by name at the same point, where the fold's `//` aborted uncatchably.
   layer =
     prelude.door
       {

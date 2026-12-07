@@ -159,7 +159,7 @@ in
     ];
   };
 
-  # ── den-hoag-lwbb1 unit 1: the instance of gen-algebra's term algebra. Two shape errors that
+  # ── The instance of gen-algebra's term algebra. Two shape errors that
   #    aborted uncatchably are refusals by name now, and `default` reads a sibling or falls back.
   flake.tests.crossing-term.test-apply-refuses-a-non-string-primitive = {
     expr = codeOf (t.apply (_: 1) [ ]);

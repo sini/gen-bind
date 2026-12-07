@@ -21,7 +21,7 @@
 { prelude }:
 let
   # `mkSignature { provenance ? { }; vocabulary ? null; } { module; bindings; defaultMergeStrategy;
-  # mergeStrategies; }` (den-hoag-7gp66 P2, R7). The options are one closed set, first. The four
+  # mergeStrategies; }`. The options are one closed set, first. The four
   # operands stay ONE required-argument record (R7 (a)): the module is the subject, and the three
   # beside it — the bound values, the default strategy and the per-name strategies — have no order
   # among them, so a positional order would be an arbitrary one to remember. The record is a

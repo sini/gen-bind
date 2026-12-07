@@ -1,6 +1,6 @@
-# den-hoag-bme8i (B1) clause 1: the BINDING relatum is the binding's KEY together with its VALUE's
+# The BINDING relatum is the binding's KEY together with its VALUE's
 # identity (amended 2026-09-30, Q1a), minted through the one authority at REGISTRATION, one pass
-# before the `link` that relates it (ADR-0034's bme8i rider; ADR-0016 r7;
+# before the `link` that relates it (ADR-0034's declared-key rider; ADR-0016 r7;
 # specs/2026-09-28-gen-bind-binding-key-identity-spec.md §2.1, §3a). What `merge` does with a
 # shared crossing id is asserted in crossing-binding-origin.nix.
 { genBind, ... }:

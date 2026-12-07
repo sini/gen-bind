@@ -16,8 +16,8 @@ let
   provenanceLib = import ./provenance.nix { inherit prelude; };
   applicable = import ./applicable.nix { inherit prelude; };
 
-  # The declared policies are one closed set, and every reader of a policy decodes against it here
-  # (den-hoag-bvpuo): `decodePolicy refuse v` is `v` when declared, else a refusal, by name and
+  # The declared policies are one closed set, and every reader of a policy decodes against it here:
+  # `decodePolicy refuse v` is `v` when declared, else a refusal, by name and
   # catchably, whose subject `refuse` renders from the value it read — the field the caller wrote.
   policyNames = [
     "bind-wins"
@@ -57,8 +57,8 @@ let
   #
   # Academic: Findler 2002 §2.2 — blame assignment at collision detection.
   #
-  # `mkMergeValidator { resolvePolicy; boundArgNames; provenance; } moduleArgs` (den-hoag-7gp66 P2,
-  # R7 (a)): the module-system args are the subject, last, and the three fields before them — a
+  # `mkMergeValidator { resolvePolicy; boundArgNames; provenance; } moduleArgs`:
+  # the module-system args are the subject, last, and the three fields before them — a
   # policy function, a name list and a provenance map — have no order among them, so they stay ONE
   # required-argument record rather than an arbitrary positional order. The record is a
   # `prelude.door` (open, R5): a missing field is refused by name, catchably, when it is applied.
@@ -69,7 +69,7 @@ let
   # then `config._module.args` — nixpkgs `lib/modules.nix` `applyModuleArgs`,
   # `args.${name} or config._module.args.${name}`. Presence is membership alone, never a forced
   # value. The validator's collision test and `wrap`'s `system-wins` value both read this one record,
-  # so a warning and the value it describes cannot come apart (den-hoag-34i06).
+  # so a warning and the value it describes cannot come apart.
   systemArg =
     moduleArgs: name:
     let
@@ -104,7 +104,7 @@ let
     args:
     let
       inherit (args) boundArgNames provenance refusal;
-      # `wrap` hands the core its own lambda, which passes on the builtin alone (den-hoag-k0whn).
+      # `wrap` hands the core its own lambda, which passes on the builtin alone.
       resolvePolicy =
         if builtins.isFunction args.resolvePolicy then
           args.resolvePolicy
@@ -119,7 +119,7 @@ let
           let
             hasReal = (systemArg moduleArgs name).present;
             # `resolvePolicy`'s codomain is the three declared policies: a result outside them is
-            # refused by name, where it is read, rather than read as `bind-wins` (den-hoag-d65u4).
+            # refused by name, where it is read, rather than read as `bind-wins`.
             strategy = decodePolicy (
               shown: "gen-bind.mkMergeValidator: `resolvePolicy` returned ${shown} for '${name}'"
             ) (resolvePolicy name);

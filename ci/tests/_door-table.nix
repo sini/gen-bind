@@ -1,4 +1,4 @@
-# THE DOOR TABLE (den-hoag-7gp66 P1, then P2 — `prelude.door`) — every published step of gen-bind that
+# THE DOOR TABLE (a `prelude.door`) — every published step of gen-bind that
 # takes a RECORD, read by `door-checks.nix` (catchability, contracts, the guard, and the refusal
 # bytes). The leading `_` keeps the harness from collecting it as a test module.
 #
@@ -13,12 +13,12 @@
 # A record row may also carry `typo`, a misspelling of `drop` written IN PLACE of it: every field
 # of such a record is required, so the misspelling leaves `drop` missing and an open door refuses it.
 #
-# A CLOSED record step (den-hoag-ekum1) refuses a field outside its closed set, so a misspelling is an
+# A CLOSED record step refuses a field outside its closed set, so a misspelling is an
 # unknown field and closure refuses it: a row is the step as applied, a `good` record, `extra`, a field
 # outside the closed set, and `accepted`, that set (required, then optional). `composeWith`'s layer is
 # one, a door behind a positional list, so it is reached through `composeWith [ layer ]`. A closed
 # step with required fields carries `required` too, and each is dropped in turn: `mkHostedTerminal`'s
-# adapter carriage (den-hoag-54al9), a total key set of five required members and three optional ones.
+# adapter carriage, a total key set of five required members and three optional ones.
 #
 # The positional doors (`adaptArgs`, `stripBindingArgs`) carry no row: their arity is structural and
 # they have no field check.

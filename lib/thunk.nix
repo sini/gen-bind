@@ -11,7 +11,7 @@
 let
   # A thunk's `fn` is read with `functionArgs` before it is applied, so it must lie in that reader's
   # domain: nixpkgs' functor-aware `isFunction` (c59305), inlined behind the builtin exactly as `wrap`
-  # reads a functor module (den-hoag-k5ohf), because the resolve site is on `wrap`'s thunk route. A
+  # reads a functor module, because the resolve site is on `wrap`'s thunk route. A
   # functor is served exactly as its lambda twin. Anything outside the domain — a non-function, a
   # functor whose `__functor` is not a function or does not yield one — is refused by name, catchably
   # (ADR-0025 item 1), where Nix would abort. So is a functor whose published `__functionArgs` is not
@@ -106,8 +106,8 @@ let
   # impossibility under ADR-0013, not a scope limit on either record. See
   # `wrap.nix`'s `isThunkArg` for the full argument and O-1's measured ground.
   #
-  # `resolveThunks { producerConfigs ? { }; } { config; ctx; thunkArgNames; bindings; }`
-  # (den-hoag-7gp66 P2, R7). The option is one closed set, first. The four operands stay ONE
+  # `resolveThunks { producerConfigs ? { }; } { config; ctx; thunkArgNames; bindings; }`.
+  # The option is one closed set, first. The four operands stay ONE
   # required-argument record (R7 (a)): the bindings are the subject, and the consumer config, the
   # context and the thunk names beside them have no order among them. The record is a
   # `prelude.door` too (open, R5), guarded against the options step (`optionsStep`), so

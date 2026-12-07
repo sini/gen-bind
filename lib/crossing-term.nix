@@ -1,5 +1,5 @@
 # BodyTerm — gen-bind's INSTANCE of gen-algebra's first-order term algebra (`algebra.term`), the
-# algebra this file used to define (den-hoag-lwbb1 unit 1: specs/2026-10-02-gen-algebra-term-extraction-spec.md).
+# algebra this file used to define.
 # The formers, the `InertValue` walk, the primitive table, resolution and their refusal codes now live
 # in gen-algebra `lib/term.nix`, extracted from here with their codes and witnesses unchanged. What
 # stays here is what is gen-bind's own:

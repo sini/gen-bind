@@ -1,4 +1,4 @@
-# den-hoag-bme8i, the 2026-09-30 ruling (Q1a, Q1b = E2, C11). A binding's VALUE is part of its
+# The 2026-09-30 ruling. A binding's VALUE is part of its
 # crossing identity, so user=alice and user=bob crossing one target are two crossings. Where two
 # operands hold one crossing id, the pair is the same binding iff it was declared at the same
 # site, the supplier's `origin` plus the source position of the binding's attribute; a pair
@@ -254,11 +254,11 @@ in
     };
   };
 
-  # ★ R1 SURVIVOR PIN, the ENUMERATED ARGUED EXCEPTION (ADR-0025 item 1; owner-ruled 2026-10-05,
-  # den-hoag-yqz1j): one factory site called with two bodies under one origin shows every
+  # ★ R1 SURVIVOR PIN, the ENUMERATED ARGUED EXCEPTION (ADR-0025 item 1; owner-ruled 2026-10-05):
+  # one factory site called with two bodies under one origin shows every
   # non-content witness an honest diamond shows. It collapses, and the RIGHT operand's body
   # survives, so the survivor depends on merge order. The caller's contract is a per-occurrence
-  # origin. The exception retires with the declaration key (den-hoag-8hlo3 / den-hoag-hpusp), and
+  # origin. The exception retires with the declaration key, and
   # this cell flips then, deliberately; it pins the released behaviour, not a guarantee.
   flake.tests.crossing-binding-origin.test-exception-yqz1j-one-site-two-closures-collapses-order-dependently = {
     expr = map (m: map (n: n.record.body null) (builtins.attrValues m.value.nodes)) [

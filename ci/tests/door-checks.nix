@@ -1,4 +1,4 @@
-# THE DOORS (den-hoag-7gp66 P1, then P2 — `prelude.door`) — every published step of gen-bind taking a
+# THE DOORS (a `prelude.door`) — every published step of gen-bind taking a
 # record catches its own violations.
 #
 # A native closed formal (`{ class, module, identity }:`) aborts UNCATCHABLY on an unknown or a
@@ -14,10 +14,10 @@
 #   - a record behind an options step refuses each of that step's own names (`optionsStep`, G10)
 #   - every step publishes its row as its contract, as data and through the functor-aware reader (D3)
 #   - a non-default option reaches the partially applied door and moves the answer (G3)
-#   - a record whose row carries `typo` refuses that misspelling written in place of a field (den-hoag-ekum1)
-#   - a CLOSED record step (den-hoag-ekum1) admits its good record, and refuses a field outside its closed
+#   - a record whose row carries `typo` refuses that misspelling written in place of a field
+#   - a CLOSED record step admits its good record, and refuses a field outside its closed
 #     set and a non-attrset — each of which its native closed formal aborted on uncatchably — and, where
-#     it has required fields (den-hoag-54al9), refuses each one missing
+#     it has required fields, refuses each one missing
 #
 # `tests` pins what each step ADMITS/REFUSES and that every refusal is catchable; `testsError` pins
 # WHICH refusal fired and that it names the door first (R6).
@@ -62,7 +62,7 @@ let
 
   # The bytes: the composed text, escaped whole, as in gen-prelude's goldens.
   # gen-prelude's refusal text, composed with this library's own literal door, field and accepted
-  # set (den-hoag-7jltk): every assertion kept, none of gen-prelude's wording copied. Anchored at
+  # set: every assertion kept, none of gen-prelude's wording copied. Anchored at
   # both ends, so a grown or reordered set turns the cell red.
   inherit (prelude) refusals;
   name = key: "gen-bind.${key}";
@@ -267,7 +267,7 @@ in
       ) guarded;
       expected = each (_: [ ]) guarded;
     };
-    # PARITY (den-hoag-ak8va, gate C1; gating): every guarded record step is published AS DATA by
+    # PARITY (gating): every guarded record step is published AS DATA by
     # its options step, `__contract.next` (past a positional node), and the nest, read without
     # application, equals the contract the record step answers with.
     test-every-guarded-record-step-is-its-options-step-next = {
@@ -315,7 +315,7 @@ in
         functionArgs = flag false d.required;
       }) F.records;
     };
-    # den-hoag-ekum1: each refusal below was an UNCATCHABLE abort under the native closed formal
+    # Each refusal below was an UNCATCHABLE abort under the native closed formal
     # (`called with unexpected argument` / `called without required argument`). A misspelling written
     # IN PLACE of a required field leaves that field missing, so an open record refuses it.
     test-a-misspelling-in-place-of-a-field-is-refused-catchably-at-every-record-step = {
@@ -337,7 +337,7 @@ in
       expr = each (d: applied d.step 1) F.closed;
       expected = each (_: false) F.closed;
     };
-    # den-hoag-54al9: each required field of a closed step, dropped in turn, is refused. The answer is
+    # Each required field of a closed step, dropped in turn, is refused. The answer is
     # the fields whose absence was ADMITTED; each was an uncatchable native abort before the door.
     test-each-missing-required-field-is-refused-catchably-at-every-closed-step = {
       expr = each (

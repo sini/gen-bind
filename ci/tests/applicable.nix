@@ -1,4 +1,4 @@
-# THE APPLICABILITY DOOR (den-hoag-k0whn) — every intake that APPLIES a caller's value, fed every
+# THE APPLICABILITY DOOR — every intake that APPLIES a caller's value, fed every
 # shape. What Nix can apply is served as its lambda twin is; what it cannot, a functor whose chain
 # does not reach a function within 32 `__functor` steps included, is refused by name, catchably.
 #
@@ -272,8 +272,8 @@ in
       };
     };
     # A `__functor` whose set pattern cannot bind the set Nix pushes is not applicable: gen-prelude's
-    # walk reads the pattern before the call (den-hoag-b6nyh), so the door refuses it by name where
-    # it aborted inside the door before (the den-hoag-g8lo residue, closed).
+    # walk reads the pattern before the call, so the door refuses it by name where
+    # it aborted inside the door before.
     test-a-functor-that-cannot-take-its-own-set-is-refused-by-name = {
       expr = (genBind.adaptArgs { __functor = { missing }: _: { }; } { } modArgs)._module.args;
       expectedError = {

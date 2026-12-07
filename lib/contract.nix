@@ -28,7 +28,7 @@ let
   ];
 in
 {
-  # `mk { message ? "contract violation"; blame ? null; } check` (den-hoag-7gp66 P2, R7): the
+  # `mk { message ? "contract violation"; blame ? null; } check`: the
   # options are one closed set, first, checked when `mk opts` is formed (a `prelude.door`); the
   # predicate is the one operand.
   mk =
@@ -42,8 +42,8 @@ in
       }
       (
         o: check: {
-          # The record carries `check` itself; the door fires when `check` is first read
-          # (den-hoag-k0whn).
+          # The record carries `check` itself; the door fires when `check` is first read.
+          #
           check = if builtins.isFunction check then check else applicable.door "contract.mk" "check" check;
           message = o.message or "contract violation";
           blame = o.blame or null;
@@ -52,7 +52,7 @@ in
 
   # `fields` is caller data that `check` and the message both read as a list of strings; anything
   # else is refused by name, catchably, when the contract is formed, rather than reaching Nix's own
-  # uncatchable `expected a list` / `expected a string` later (den-hoag-9kj1f).
+  # uncatchable `expected a list` / `expected a string` later.
   hasFields =
     fields:
     if builtins.isList fields && builtins.all builtins.isString fields then
@@ -71,7 +71,7 @@ in
 
   # `type` is caller data whose codomain is closed: the nine names `builtins.typeOf` returns. A name
   # outside them matches no value, so it is refused by name, catchably, when the contract is formed,
-  # rather than forming and then blaming every value (den-hoag-9kj1f).
+  # rather than forming and then blaming every value.
   isType =
     type:
     if builtins.elem type typeNames then
@@ -110,7 +110,7 @@ in
         else
           applicable.door "contract.apply" "check" contract.check;
       # `check` is a predicate: a result that is not a Boolean is refused by name rather than
-      # reaching `if`, whose own type error is uncatchable (den-hoag-5rz5r).
+      # reaching `if`, whose own type error is uncatchable.
       ok = check value;
     in
     if !builtins.isBool ok then

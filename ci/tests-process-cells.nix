@@ -1,4 +1,4 @@
-# THE PER-PROCESS CELLS (den-hoag-ien5k G6) — the hosted terminal's peer read: a class of n nodes, a
+# THE PER-PROCESS CELLS — the hosted terminal's peer read: a class of n nodes, a
 # reader with one declared peer handed through `peersOf`, and the adapter's `specialArgs.nodes` read
 # deep. `tests-process.nix` reads the evaluator's thunk count.
 #

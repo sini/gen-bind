@@ -4,9 +4,9 @@
 # that does — the L1 migration replaced this file's PREDECESSOR (the pre-arm-B shape, which compared
 # a standalone `import ../.. { inherit prelude; }` against `genBind`'s `attrNames` and asserted
 # totality over that same two-key argument set) with the resolver-seam shape below: TWO dependencies
-# now, `prelude` and `algebra` (gen-algebra's term algebra, den-hoag-lwbb1 unit 1) — both wired the
+# now, `prelude` and `algebra` (gen-algebra's term algebra) — both wired the
 # same three-channel way every other library in this roster now is. `graph` (gen-graph) was a third
-# until the one-calculus migration retired its last reader (den-hoag-gayc U2d).
+# until the one-calculus migration retired its last reader.
 #
 # ★★ THE CELL IS PURE, AND THE PURITY IS A CONSEQUENCE OF HOW IT IS CALLED. Each of the shim's
 # dependency defaults `builtins.fetchTarball`s its flake-locked revision; supplying both explicitly

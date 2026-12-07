@@ -2,12 +2,12 @@
 # pins "pure" as a checked property, not an aspiration — a stray `lib.foo` / `lib.types` /
 # `evalModules` / nixpkgs input creeping back into the library source fails CI.
 #
-# ★ TWO DEPENDENCIES, BOTH NIXPKGS-LIB-FREE: gen-prelude and gen-algebra (den-hoag-lwbb1
-# unit 1), which declares no inputs. The invariant this file checks was never "single
+# ★ TWO DEPENDENCIES, BOTH NIXPKGS-LIB-FREE: gen-prelude and gen-algebra,
+# which declares no inputs. The invariant this file checks was never "single
 # dependency" — no cell here ever asserted the dependency COUNT or NAMED gen-prelude as
 # the sole one — it was always "no nixpkgs surface", so the scan and its expectations
 # below are unchanged by gen-graph's arrival (the extent peer-read shape) and its
-# departure (den-hoag-gayc U2d) alike.
+# departure alike.
 #
 # Scope: lib/**.nix + the root flake.nix (the library + its flake). NOT ci/ — the
 # test harness legitimately uses nixpkgs.lib (including, here, to do this scan).
@@ -253,10 +253,10 @@ in
   # goes missing; this pins the text of every file that names the substrate.
   flake.tests.purity.test-scan-reads-are-live = {
     expr = liveReads;
-    # den-hoag-7gp66 P1 unit 7: `arg-env.nix`/`identity.nix`/`strip.nix` now take `prelude`
+    # `arg-env.nix`/`identity.nix`/`strip.nix` now take `prelude`
     # (door checks via `prelude.checkOptions`/`checkRequired`), joining the live set; only
     # `module-convention.nix` keeps the `{ ... }:` signature that excludes it (`compose.nix` joined
-    # at den-hoag-ekum1, when its layer record became a `prelude.door`).
+    # when its layer record became a `prelude.door`).
     expected = [
       "lib/applicable.nix"
       "lib/arg-env.nix"
@@ -346,7 +346,7 @@ in
         lib.splitString "\n" (codeOf "lib/default.nix")
       );
     };
-    # den-hoag-7gp66 P1 unit 7: arg-env.nix now takes `prelude` (for the door checks) at
+    # arg-env.nix now takes `prelude` (for the door checks) at
     # its file boundary — still no NIXPKGS `lib`, which is what this invariant polices;
     # `lib` itself remains runtime-threaded only (crossEval's own parameter).
     expected = {

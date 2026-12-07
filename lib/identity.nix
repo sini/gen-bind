@@ -7,7 +7,7 @@
 # unit (module) has a unique identity that the linker uses to resolve
 # duplicates. gen-bind's key serves the same role within evalModules.
 #
-# `wrapIdentity { isAnon ? false; } class identity module` (den-hoag-7gp66 P2, R7): the option is
+# `wrapIdentity { isAnon ? false; } class identity module`: the option is
 # one closed set, first, checked when `wrapIdentity opts` is formed (a `prelude.door`), so an
 # unknown option is refused by name and catchably; the operands are positional, the class and the
 # identity — the two halves of the key, in the key's own order — as configuration and the module,

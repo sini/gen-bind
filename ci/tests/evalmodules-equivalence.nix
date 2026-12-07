@@ -144,7 +144,7 @@ in
   };
 
   # (5) A fully-bound OPEN module (`a@{ host, ... }:`) reads the module system's call args, as
-  # nixpkgs serves the unwrapped module (den-hoag-4uta7). `expected` is nixpkgs' own answer, with
+  # nixpkgs serves the unwrapped module. `expected` is nixpkgs' own answer, with
   # `host` and `extra` served by specialArgs; `cfgX` / `extra` are read so an empty forward fails.
   flake.tests.evalmodules-equivalence.test-a-fully-bound-open-module-reads-the-module-arguments =
     let

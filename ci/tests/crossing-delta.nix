@@ -196,7 +196,7 @@ in
     };
   };
 
-  # `default` reads its sibling as `readCtx` does (den-hoag-lwbb1 unit 1), so the demand carries.
+  # `default` reads its sibling as `readCtx` does, so the demand carries.
   flake.tests.crossing-delta.test-default-sibling-demand-propagates-it = {
     expr =
       (proj {

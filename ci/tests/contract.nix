@@ -44,7 +44,7 @@ in
   };
 
   # `fields` that is not a list of strings is refused by name, catchably, when the contract is
-  # formed (den-hoag-9kj1f). WHAT A FAILING RUN LOOKS LIKE: without the door each one forms (`true`
+  # formed. WHAT A FAILING RUN LOOKS LIKE: without the door each one forms (`true`
   # here) and later aborts UNCATCHABLY on Nix's own `expected a list` / `expected a string` when
   # `check` or the violation message reaches it.
   flake.tests.contract.test-hasFields-refuses-a-non-string-list-catchably-at-formation = {
@@ -79,7 +79,7 @@ in
     expected = true;
   };
 
-  # THE TYPE-NAME DOOR (den-hoag-9kj1f): every name `builtins.typeOf` returns forms a contract that
+  # THE TYPE-NAME DOOR: every name `builtins.typeOf` returns forms a contract that
   # serves a value of that kind and blames another.
   flake.tests.contract.test-isType-serves-and-blames-every-declared-name = {
     expr =
@@ -202,7 +202,7 @@ in
     expected = true;
   };
 
-  # THE RESULT DOOR (den-hoag-5rz5r): `check` is a predicate, so a result that is not a Boolean is
+  # THE RESULT DOOR: `check` is a predicate, so a result that is not a Boolean is
   # refused by name, catchably. WHAT A FAILING RUN LOOKS LIKE: without the door, `if` aborts
   # UNCATCHABLY with Nix's own `expected a Boolean but found a string`, naming neither the site nor
   # the field, and `tryEval` cannot see it.

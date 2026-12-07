@@ -1,4 +1,4 @@
-# A FUNCTOR MODULE IS A FUNCTION MODULE (den-hoag-k5ohf). nixpkgs reads a module with `lib.isFunction`
+# A FUNCTOR MODULE IS A FUNCTION MODULE. nixpkgs reads a module with `lib.isFunction`
 # and `lib.functionArgs`, which see through `__functor`: a `setFunctionArgs` wrapper publishes its
 # formals as `__functionArgs`, and a functor without them is read through `__functor`. `wrap` binds
 # into such a module exactly as into the equivalent lambda, and the wrapped module evaluates under a
@@ -78,8 +78,8 @@ in
     };
 
     # A second `wrap` that binds the rest of gen-bind's partial output over an OPEN module forwards
-    # the module system's call args through it, as nixpkgs serves the unwrapped module
-    # (den-hoag-fully-bound-functor-call-args-vsu8s). `extra` and `cfgX` are read so an empty
+    # the module system's call args through it, as nixpkgs serves the unwrapped module.
+    # `extra` and `cfgX` are read so an empty
     # forward fails.
     test-a-rewrapped-partial-output-over-an-open-module-reads-the-module-arguments =
       let
@@ -136,7 +136,7 @@ in
     };
 
     # An inner wrap's `system-wins` key reads the hosted value through an open re-wrap, as on the
-    # single-wrap path (den-hoag-34i06): the outer call forwards the module system's args.
+    # single-wrap path: the outer call forwards the module system's args.
     test-a-rewrapped-partial-output-reads-system-wins-from-the-hosted-system = {
       expr =
         let

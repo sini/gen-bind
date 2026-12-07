@@ -17,7 +17,7 @@ let
   # `throw`, so `okD v == false` means "something forced a violating binding".
   okD = v: (builtins.tryEval (builtins.deepSeq v v)).success;
 
-  # THE POLICY DOOR (den-hoag-bvpuo) fixtures: `host` is bound and, in `called`, also supplied by the
+  # THE POLICY DOOR fixtures: `host` is bound and, in `called`, also supplied by the
   # module system, so `"SYSTEM"` is the system-wins answer and `"BOUND"` the binding.
   onHost = { host, config, ... }: { out = host; };
   called =
@@ -114,8 +114,8 @@ in
       in
       {
         wrapped = result.wrapped;
-        # A function of the module system's call args alone, even with every formal bound
-        # (den-hoag-34i06): applied to `{ }`, as a hand caller with no module system does.
+        # A function of the module system's call args alone, even with every formal bound:
+        # applied to `{ }`, as a hand caller with no module system does.
         isFunction = builtins.isFunction result.module;
         noFormals = builtins.functionArgs result.module == { };
         applied = result.module { };
@@ -608,7 +608,7 @@ in
     expected = true;
   };
 
-  # THE POLICY DOOR (den-hoag-bvpuo): a merge strategy is one of the three declared values at every
+  # THE POLICY DOOR: a merge strategy is one of the three declared values at every
   # field a caller writes it, and anything else is refused by name, catchably. WHAT A FAILING RUN
   # LOOKS LIKE: without the door every shape below binds `"BOUND"` (or serves the annotated value)
   # and each `success` reads `true`.

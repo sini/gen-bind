@@ -32,7 +32,7 @@
 # the body enters no mint, and bindings under distinct keys or values never share a
 # crossing. Two bindings under one crossing id meet only at content merge, where
 # `merge` and a gate's branch union collapse them iff declared at one site and
-# otherwise refuse by name (ADR-0034's bme8i rider, amended 2026-09-30;
+# otherwise refuse by name (ADR-0034's declared-key rider, amended 2026-09-30;
 # specs/2026-10-02-gen-bind-relata-identity-origin-merge-spec.md §2.3).
 {
   prelude,
@@ -123,7 +123,7 @@ let
             got = builtins.typeOf relata.${builtins.head bad};
           };
         }
-      # The injected mint is applied, so it must be what Nix can apply (den-hoag-k0whn), refused
+      # The injected mint is applied, so it must be what Nix can apply, refused
       # as `mkOperations` refuses it, as a value.
       else if !(builtins.isFunction hashIdentity || applicable.verdict hashIdentity == true) then
         refuse {
@@ -318,10 +318,10 @@ let
   # are two bindings. The value enters as a REFERENCE to an already-minted node,
   # never as content: the body is sealed, and a constructor tag, producer, mark or
   # `origin` in the preimage would give one declaration two identities (ADR-0034's
-  # bme8i rider, amended 2026-09-30;
+  # declared-key rider, amended 2026-09-30;
   # specs/2026-10-02-gen-bind-relata-identity-origin-merge-spec.md §2.1). This file
   # holds no node set, so a value identity that is not one is admitted SILENTLY, as
-  # the target relatum is; the door is the shared resolver's (den-hoag-7gp66).
+  # the target relatum is; the door is the shared resolver's.
   bindingIdentity =
     hashIdentity: key: value:
     hashIdentity "binding" [ "key" "value" ] (l: if l == "key" then key else value);
@@ -374,15 +374,15 @@ let
   # so it refuses too, as two null origins would: its price is that a positionless supply reached
   # twice refuses.
   #
-  # ★ ENUMERATED ARGUED EXCEPTION (ADR-0025 item 1; owner-ruled 2026-10-05, den-hoag-yqz1j): ONE
+  # ★ ENUMERATED ARGUED EXCEPTION (ADR-0025 item 1; owner-ruled 2026-10-05): ONE
   # site evaluated twice — a factory called with two bodies under one origin — shows every
   # non-content witness an honest diamond shows, so it collapses and the right operand's body
   # survives: one body drops silently, and which one depends on merge order. Only a content
-  # comparison separates it, and that splits by evaluator (ADR-0034's bme8i carve-out), so it is
+  # comparison separates it, and that splits by evaluator (ADR-0034's declared-key carve-out), so it is
   # released rather than refused. Its departures: item 1's never-silent, ADR-0016's scope, and the
   # order-dependent survivor. THE CALLER'S CONTRACT: give each occurrence its own origin; nothing
   # here can enforce it. RETIRES when callers can supply a per-occurrence origin (the declaration
-  # key, den-hoag-8hlo3 / den-hoag-hpusp): then this case refuses or separates.
+  # key): then this case refuses or separates.
   nodeUnion =
     na: nb:
     let
@@ -690,7 +690,7 @@ let
       # a name is admitted SILENTLY; the door is the shared resolver's.
       #
       # The BINDING relatum is the binding node's identity, minted from its key and
-      # value at registration (ADR-0034's bme8i rider, amended 2026-09-30). The key
+      # value at registration (ADR-0034's declared-key rider, amended 2026-09-30). The key
       # is the import's name, which the import identity's preimage already carries,
       # so a crossing is separated by its import, its value and its target.
       #

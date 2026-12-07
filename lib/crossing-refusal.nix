@@ -118,7 +118,7 @@ in
 
     # declare
     termVocabulary = "term-vocabulary";
-    # gen-algebra's term algebra (den-hoag-lwbb1 unit 1): a function child of `attrs` outside a
+    # gen-algebra's term algebra: a function child of `attrs` outside a
     # module slot, of which this instance declares none.
     termFunction = "term-function";
     contractVocabulary = "contract-vocabulary";

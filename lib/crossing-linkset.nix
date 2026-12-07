@@ -113,7 +113,7 @@ let
   # which needs the whole pipeline and so lives with the other close cells.
   traversable = c: (c.record.mark or bindingLib.mark.open) != bindingLib.mark.floor;
 
-  # THE RECORDS (den-hoag-7gp66 P2, R7 (a)): `environment`, `linked` and `coherence` ask about a
+  # THE RECORDS: `environment`, `linked` and `coherence` ask about a
   # `unit`, the subject, over its crossings and the projection that reads their demands (plus the
   # declared linkset, for `coherence`) — a list, a function and a record with no order among them,
   # so each stays ONE required-argument record rather than an arbitrary positional order. Each is a

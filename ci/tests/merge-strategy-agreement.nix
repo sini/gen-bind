@@ -1,7 +1,7 @@
 # Each Merge Strategy's SERVED VALUE agrees with the validator's WARNING, through evalModules, for every
 # channel the hosted module system supplies an argument by: `config._module.args` (M), `specialArgs`
 # (S), and a name evalModules passes itself, `lib` (L). N supplies nothing: the no-collision control.
-# The value and the warning both read `merge-strategy.nix`'s `systemArg` (den-hoag-34i06).
+# The value and the warning both read `merge-strategy.nix`'s `systemArg`.
 #
 # Two shapes. `partial` leaves `config` unbound. `full` binds every formal, and the wrapped module is
 # still a function of the module system's call args, so `system-wins` serves the hosted value on both

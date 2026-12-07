@@ -181,7 +181,7 @@ let
   #
   # ★ This is a per-binding CLASSIFICATION READ of one recorded attribute. There
   # is no traversal here and it must not become cycle detection.
-  # THE RECORD (den-hoag-7gp66 P2, R7 (a)): the binding named by `name` is the subject, and the three
+  # THE RECORD: the binding named by `name` is the subject, and the three
   # facts read about it — its staticity verdict, its demand-set exactness and the Adapter offering
   # the positions — have no order among them, so the four stay ONE required-argument record rather
   # than an arbitrary positional order. `placement` is a `prelude.door` over it (open, R5): a missing

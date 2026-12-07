@@ -102,7 +102,7 @@ in
   };
 
   # A layer field is a record, so a non-attrset one is refused by name and catchably when
-  # `composeWith layers` is formed (den-hoag-bvpuo). WHAT A FAILING RUN LOOKS LIKE: `wrap`'s door
+  # `composeWith layers` is formed. WHAT A FAILING RUN LOOKS LIKE: `wrap`'s door
   # forces the merged `mergeStrategies` and aborts uncatchably on `expected a set`.
   flake.tests.compose.test-composeWith-refuses-a-non-attrset-field-catchably = {
     expr =
