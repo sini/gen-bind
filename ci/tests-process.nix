@@ -76,7 +76,7 @@
             [ -n "$thunks" ] || die "$1" "n=$2: could not measure, no nrThunks in the statistics"
           }
 
-          # den-hoag-ien5k G6: a reader with one declared peer pays the class only for building it.
+          # A reader with one declared peer pays the class only for building it.
           # One `peer` step reads the reader and its peers, so the lift holds those; a lift over the
           # whole class reads 6 thunks per node (measured on all three evaluators).
           at peers 16 1; p16=$thunks
