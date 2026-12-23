@@ -182,8 +182,6 @@ in
     };
   };
 
-  # A helper that is also an import of the fragment is still read in the own supply, not among
-  # the crossed imports.
   # A helper named like an import the fragment has already filled is a second offer (u5jy1's
   # price 1), refused in both orders: `link` cannot tell a private helper from a second supplier.
   flake.tests.crossing-siblings-per-supply.test-a-helper-named-like-a-filled-import-is-a-second-offer = {
