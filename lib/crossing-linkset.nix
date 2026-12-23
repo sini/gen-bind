@@ -123,6 +123,14 @@ let
   # A linked crossing is read in its own supply's projection; a hand-written record in the argument.
   projectionOf = args: c: c.registration.projection or args.projection;
 
+  # Every query reads a crossing record's `name`, the import its demand set is read under. Every
+  # record `link` produces carries one; a hand-written record without it is refused by name,
+  # catchably, rather than aborting on a missing attribute.
+  nameOf =
+    c:
+    c.name
+      or (throw "gen-bind.crossing: a crossing record in `crossings` has no `name`, the import its demand set is read under");
+
   environmentCore =
     args:
     let
@@ -130,7 +138,7 @@ let
         unit
         crossings
         ;
-      demanded = builtins.concatMap (c: deltaLib.demands (projectionOf args c) c.name) (
+      demanded = builtins.concatMap (c: deltaLib.demands (projectionOf args c) (nameOf c)) (
         builtins.filter traversable crossings
       );
     in

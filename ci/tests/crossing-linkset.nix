@@ -287,4 +287,30 @@ in
       quietStaysEmpty = true;
     };
   };
+
+  # A hand-written crossing record without `name` is refused by name, catchably: before, the
+  # query aborted on a missing attribute that `tryEval` cannot see.
+  flake.tests.crossing-linkset.test-a-nameless-crossing-record-is-refused-catchably = {
+    expr =
+      (builtins.tryEval (
+        x.linked {
+          unit = "igloo";
+          crossings = [ (builtins.removeAttrs (node "quiet") [ "name" ]) ];
+          inherit projection;
+        }
+      )).success;
+    expected = false;
+  };
+
+  flake.testsError.crossing-linkset.test-a-nameless-crossing-record-is-refused-by-name = {
+    expr = x.linked {
+      unit = "igloo";
+      crossings = [ (builtins.removeAttrs (node "quiet") [ "name" ]) ];
+      inherit projection;
+    };
+    expectedError = {
+      type = "ThrownError";
+      msg = "^gen-bind[.]crossing: a crossing record in `crossings` has no `name`, the import its demand set is read under$";
+    };
+  };
 }
