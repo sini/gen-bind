@@ -716,6 +716,7 @@ let
               staticityAdmissible = !(prelude.elem targetId (deltaLib.demands projection n));
               deltaExact = deltaLib.deltaExact projection n;
               record = bindings.${n};
+              inherit registration;
               origin = supply.origins.${n};
               site = builtins.unsafeGetAttrPos n bindings;
             }
@@ -783,7 +784,6 @@ let
               };
               crossings = prelude.unique (fragment.crossings ++ builtins.attrNames nodes);
               nodes = united;
-              siblings = (fragment.siblings or { }) // bindings;
             }
           )
         )
@@ -868,7 +868,6 @@ let
     targetId: projection: linkset: adapter: fragment:
     let
       nodeList = builtins.map (id: fragment.nodes.${id}) fragment.crossings;
-      siblings = fragment.siblings or { };
 
       unsatisfiedRequired = builtins.filter (
         n: fragment.signature.imports.${n}.required && !(fragment.edges.satisfiedBy ? ${n})
@@ -984,18 +983,21 @@ let
                 crossings = nodeList;
                 inherit projection;
                 linkset = ls;
-              }) (_: assemble a siblings fragment (builtins.map (r: r.value) placed))
+              }) (_: assemble a fragment (builtins.map (r: r.value) placed))
             )
           )
       );
 
   # Contract checking is OPT-IN PER NAME: `Any` passes without forcing, so the
   # completeness price is paid where a contract was asked for and nowhere else.
+  # A node reads its names in the supply that emitted it, never in one linked later.
+  valueOf = node: substrateValue node.registration.supply.bindings node.record;
+
   checkedValue =
-    a: siblings: fragment: node:
+    a: fragment: node:
     let
       decl = fragment.declared.imports.${node.name};
-      v = substrateValue siblings node.record;
+      v = valueOf node;
     in
     if decl.contract.__contractTerm == "Any" then
       v
@@ -1003,7 +1005,7 @@ let
       andThen v (value: a.interpret decl.contract value);
 
   assemble =
-    a: siblings: fragment: nodes:
+    a: fragment: nodes:
     let
       byPlacement = ch: t: builtins.filter (n: n.placement.channel == ch && n.placement.time == t) nodes;
 
@@ -1016,7 +1018,7 @@ let
         let
           results = builtins.map (n: {
             name = n.name;
-            value = checkedValue a siblings fragment n;
+            value = checkedValue a fragment n;
           }) ns;
           bad = firstRefusal (builtins.map (r: r.value) results);
         in
@@ -1047,10 +1049,7 @@ let
       # is built, so the failure is a tagged refusal from `close`.
       invokedValue =
         targetArgs: n:
-        if n.record.__binding == "Wrapped" then
-          n.record.body targetArgs
-        else
-          (substrateValue siblings n.record).value;
+        if n.record.__binding == "Wrapped" then n.record.body targetArgs else (valueOf n).value;
 
       # Two obligations on the target-invoked channel, in one pass:
       #
@@ -1082,7 +1081,7 @@ let
               else
                 ok null
             else
-              andThen (substrateValue siblings n.record) (
+              andThen (valueOf n) (
                 v: if contracted n then a.interpret fragment.declared.imports.${n.name}.contract v else ok v
               )
           ) invokedNodes;

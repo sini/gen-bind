@@ -120,15 +120,17 @@ let
   # `prelude.door` (open, R5) naming itself in its refusal; `linked` was a pass-through to
   # `environment` and is a door of its own so its contract is published as data too. The `*Core`
   # functions are the unchecked cores the crossing pipeline and `coherence` call.
+  # A linked crossing is read in its own supply's projection; a hand-written record in the argument.
+  projectionOf = args: c: c.registration.projection or args.projection;
+
   environmentCore =
     args:
     let
       inherit (args)
         unit
         crossings
-        projection
         ;
-      demanded = builtins.concatMap (c: deltaLib.demands projection c.name) (
+      demanded = builtins.concatMap (c: deltaLib.demands (projectionOf args c) c.name) (
         builtins.filter traversable crossings
       );
     in
