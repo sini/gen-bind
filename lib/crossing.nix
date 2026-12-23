@@ -737,8 +737,11 @@ let
       # A binding whose name is an import already filled is a SECOND OFFER. The same declaration again
       # changes nothing; a different one is refused, never dropped. "Same" is `nodeUnion`'s rule: one
       # crossing identity, declared at one origin and position. No value is read or compared.
+      # Skipped while the fragment holds no node (its crossings are exactly its nodes' ids), so a
+      # first link pays nothing per binding; testing `nodes`, not `crossings`, leaves the
+      # deduplicated crossing list unforced.
       again =
-        if fragment.crossings == [ ] then
+        if fragment.nodes == { } then
           [ ]
         else
           builtins.map nodeFor (
