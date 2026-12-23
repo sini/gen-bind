@@ -996,6 +996,7 @@ in
           mark = x.mark.floor;
         };
         crossingNode = {
+          name = "hidden";
           binding = "hidden";
           import = "hidden";
           target = "igloo";
