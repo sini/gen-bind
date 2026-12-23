@@ -98,6 +98,34 @@ let
   # One written binding, so ONE source position; only the declared origin differs.
   aliceHere = (registerWith { }).value;
   aliceElsewhere = (registerWith { origins.user = "users/alice-too.nix"; }).value;
+
+  # `link` meets a node already there only after a `merge` with a fragment that still imports the
+  # name, which opens the import again: link `first`, merge with the declared fragment, link `second`.
+  relink = first: second: x.link "igloo" second (x.merge (link "igloo" first) fragment).value;
+  # Each node's origin and body, so a replaced node is visible and not only a node count.
+  served =
+    m:
+    if x.isOk m then
+      builtins.sort (p: q: p.origin < q.origin) (
+        map (n: {
+          inherit (n) origin;
+          body = n.record.body null;
+        }) (builtins.attrValues m.value.nodes)
+      )
+    else
+      { refused = m.refusal.code; };
+  twoImports =
+    (x.declare (sig {
+      user = imp c.any;
+      group = imp c.any;
+    }) null).value;
+  wheel =
+    (x.registerSupply {
+      bindings.group = wrappedB "den" (_: "wheel");
+      proposals = { };
+      origins.group = "groups/wheel.nix";
+      valueIdentities.group = entity "wheel";
+    }).value;
 in
 {
   # Q1a: the den fan-out. One `{ user, ... }` fragment, alice and bob, one host target.
@@ -268,6 +296,100 @@ in
     expected = [
       [ "alice-v2" ]
       [ "alice-v1" ]
+    ];
+  };
+
+  # ── link meets a node already there (3zz3y part A) ──────────────────────────
+  # `link` decides sameness through the union `merge` uses (ADR-0034:218): a pair declared apart is
+  # refused by name, never replaced. Each pair below is linked onto a fragment whose import was
+  # opened again by a `merge`.
+  flake.tests.crossing-binding-origin.test-link-onto-a-node-from-another-origin-refuses-by-name = {
+    expr = [
+      (served (relink aliceHere aliceElsewhere))
+      (map (w: w.origins) (relink aliceHere aliceElsewhere).refusal.witness or [ ])
+      (relink aliceHere aliceElsewhere).refusal.blamed or null
+    ];
+    expected = [
+      { refused = "crossing-origin-conflict"; }
+      [
+        [
+          "users/alice.nix"
+          "users/alice-too.nix"
+        ]
+      ]
+      "both-declarers"
+    ];
+  };
+
+  # One origin, two written attributes: the position separates them, as at `merge`.
+  flake.tests.crossing-binding-origin.test-link-onto-a-node-written-elsewhere-in-the-file-refuses-by-name = {
+    expr = served (relink aliceV1 aliceV2);
+    expected = {
+      refused = "crossing-origin-conflict";
+    };
+  };
+
+  # R2's price at `link`: a positionless supply linked again after such a merge refuses, as at `merge`.
+  flake.tests.crossing-binding-origin.test-link-positionless-supply-again-refuses-by-name = {
+    expr =
+      let
+        once = mapped (_: "alice");
+      in
+      served (relink once once);
+    expected = {
+      refused = "crossing-origin-conflict";
+    };
+  };
+
+  # Control: the same name with another value identity is another crossing, so both nodes stay.
+  flake.tests.crossing-binding-origin.test-control-link-other-value-identity-keeps-both = {
+    expr = served (relink alice bob);
+    expected = [
+      {
+        origin = "users/alice.nix";
+        body = "alice";
+      }
+      {
+        origin = "users/bob.nix";
+        body = "bob";
+      }
+    ];
+  };
+
+  # Control: the same registration linked again is one declaration reached twice.
+  flake.tests.crossing-binding-origin.test-control-link-same-registration-again-collapses = {
+    expr = served (relink alice alice);
+    expected = [
+      {
+        origin = "users/alice.nix";
+        body = "alice";
+      }
+    ];
+  };
+
+  # Control: two supplies with different names linked in turn; a fragment holding nodes is not refused.
+  flake.tests.crossing-binding-origin.test-control-link-two-names-in-turn-keeps-both = {
+    expr = served (x.link "igloo" wheel (x.link "igloo" alice twoImports).value);
+    expected = [
+      {
+        origin = "groups/wheel.nix";
+        body = "wheel";
+      }
+      {
+        origin = "users/alice.nix";
+        body = "alice";
+      }
+    ];
+  };
+
+  # Control: the released one-site exception is unchanged at `link`; the later body survives.
+  flake.tests.crossing-binding-origin.test-control-link-one-site-two-closures-collapses = {
+    expr = served (relink (factory (_: "alice-v1")) (factory (_: "alice-v2")));
+    expected = [
+      {
+        origin = "users.nix";
+        body = "alice-v2";
+      }
     ];
   };
 }

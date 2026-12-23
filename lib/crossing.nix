@@ -394,7 +394,7 @@ let
           || na.${i}.site != nb.${i}.site
           || (na.${i}.site == null && nb.${i}.site == null)
         )
-      ) (builtins.attrNames nb);
+      ) (builtins.attrNames (builtins.intersectAttrs na nb));
     in
     if conflicts != [ ] then
       refuse {
@@ -771,18 +771,21 @@ let
     else if badNode != null then
       badNode
     else
-      ok (
-        mkFragment (
-          fragment
-          // {
-            signature = {
-              inherit (fragment.signature) exports;
-              imports = builtins.removeAttrs fragment.signature.imports satisfied;
-            };
-            crossings = prelude.unique (fragment.crossings ++ builtins.attrNames nodes);
-            nodes = fragment.nodes // nodes;
-            siblings = (fragment.siblings or { }) // bindings;
-          }
+      andThen (nodeUnion fragment.nodes nodes) (
+        united:
+        ok (
+          mkFragment (
+            fragment
+            // {
+              signature = {
+                inherit (fragment.signature) exports;
+                imports = builtins.removeAttrs fragment.signature.imports satisfied;
+              };
+              crossings = prelude.unique (fragment.crossings ++ builtins.attrNames nodes);
+              nodes = united;
+              siblings = (fragment.siblings or { }) // bindings;
+            }
+          )
         )
       );
 
