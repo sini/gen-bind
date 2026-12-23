@@ -140,6 +140,9 @@ let
         ok (hashIdentity kind (builtins.attrNames relata) (l: relata.${l}));
 
   # ── the declared surface ─────────────────────────────────────────────────────
+  # The merge policies an import may declare. Only `one` is built: with one supplier all four act
+  # as `one`, and a second, different supplier is refused at `link` (`import-already-filled` under
+  # `one`, `merge-policy-not-built` under the others), never dropped.
   mergePolicyNames = [
     "one"
     "first"
@@ -730,6 +733,53 @@ let
           value = r.value;
         }) nodeResults
       );
+
+      # A binding whose name is an import already filled is a SECOND OFFER. The same declaration again
+      # changes nothing; a different one is refused, never dropped. "Same" is `nodeUnion`'s rule: one
+      # crossing identity, declared at one origin and position. No value is read or compared.
+      again =
+        if fragment.crossings == [ ] then
+          [ ]
+        else
+          builtins.map nodeFor (
+            builtins.attrNames (
+              builtins.removeAttrs (builtins.intersectAttrs bindings fragment.declared.imports) (
+                builtins.attrNames fragment.signature.imports
+              )
+            )
+          );
+      badAgain = firstRefusal again;
+      differentOffers = builtins.filter (r: !(fragment.nodes ? ${r.value.id})) again;
+      policyOf = r: fragment.declared.imports.${r.value.name}.merge;
+      underOne = builtins.filter (r: policyOf r == "one") differentOffers;
+      refuseOffers =
+        code: blamed: remedy: offers:
+        refuse {
+          inherit code blamed;
+          witness = builtins.map (
+            r:
+            let
+              held = builtins.filter (n: n.name == r.value.name) (builtins.attrValues fragment.nodes);
+              both = held ++ [ r.value ];
+            in
+            {
+              inherit (r.value) name;
+              inherit remedy;
+              policy = policyOf r;
+              readBy = builtins.filter (m: prelude.elem r.value.name (deltaLib.outEdges bindings.${m})) names;
+              origins = builtins.map (n: n.origin) both;
+              sites = builtins.map (n: n.site) both;
+              targets = builtins.map (n: n.target) both;
+            }
+          ) offers;
+        };
+      heldAgain = builtins.listToAttrs (
+        builtins.map (r: {
+          name = r.value.id;
+          inherit (r) value;
+        }) again
+      );
+      repeated = nodeUnion fragment.nodes heldAgain;
     in
     if !(tokenValid fragment) then
       tokenRefusal fragment
@@ -771,6 +821,31 @@ let
       }
     else if badNode != null then
       badNode
+    else if badAgain != null then
+      badAgain
+    else if underOne != [ ] then
+      refuseOffers codes.importAlreadyFilled party.supplier
+        "this import takes one supplier and already has one; drop one offer, or, if the binding is a private helper of its own supply (see `readBy`), rename the helper"
+        underOne
+    else if differentOffers != [ ] then
+      refuseOffers codes.mergePolicyNotBuilt party.nobody
+        "this import's merge policy is not built yet, so it takes one supplier; drop one offer, or, if the binding is a private helper of its own supply (see `readBy`), rename the helper"
+        differentOffers
+    else if again != [ ] && isRefusal repeated then
+      refuse {
+        inherit (repeated.refusal) code blamed;
+        witness = builtins.map (
+          w:
+          w
+          // {
+            remedy =
+              if builtins.all (s: s == null) w.sites then
+                "a binding set built with `mapAttrs` has no source position, so a repeat cannot be told from a second declaration; link the supply once"
+              else
+                "the import is already filled by the same value declared elsewhere; link one of the two";
+          }
+        ) repeated.refusal.witness;
+      }
     else
       andThen (nodeUnion fragment.nodes nodes) (
         united:

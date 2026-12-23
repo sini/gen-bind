@@ -43,6 +43,15 @@ let
   };
 
   linkAll = builtins.foldl' (acc: r: (x.link "igloo" r acc).value);
+  # Link in turn, stopping at the first refusal; the refusal's code, or `linked`.
+  linkedCode =
+    frag: order:
+    let
+      r = builtins.foldl' (acc: s: if x.isRefusal acc then acc else x.link "igloo" s acc.value) {
+        value = frag;
+      } order;
+    in
+    if x.isRefusal r then r.refusal.code else "linked";
   joined = builtins.foldl' (acc: r: acc // r.projection) { };
 
   closeWith =
@@ -175,18 +184,29 @@ in
 
   # A helper that is also an import of the fragment is still read in the own supply, not among
   # the crossed imports.
-  flake.tests.crossing-siblings-per-supply.test-a-helper-named-like-an-import-reads-its-own-supply = {
-    expr = run ab [
-      (supply "one" {
-        b = R "a";
-        a = L "A2";
-      })
-      (supply "two" { a = L "A1"; })
+  # A helper named like an import the fragment has already filled is a second offer (u5jy1's
+  # price 1), refused in both orders: `link` cannot tell a private helper from a second supplier.
+  flake.tests.crossing-siblings-per-supply.test-a-helper-named-like-a-filled-import-is-a-second-offer = {
+    expr = map (linkedCode (declared ab)) [
+      [
+        (supply "one" {
+          b = R "a";
+          a = L "A2";
+        })
+        (supply "two" { a = L "A1"; })
+      ]
+      [
+        (supply "two" { a = L "A1"; })
+        (supply "one" {
+          b = R "a";
+          a = L "A2";
+        })
+      ]
     ];
-    expected = {
-      a = "A2";
-      b = "A2";
-    };
+    expected = [
+      "import-already-filled"
+      "import-already-filled"
+    ];
   };
 
   # A helper that is also an export name of the fragment: names are not filtered by signature.
@@ -331,17 +351,10 @@ in
         frag = linkAll (declared ab);
       in
       [
-        (served (
-          closeWith adapter
-            (joined [
-              first
-              second
-            ])
-            (frag [
-              first
-              second
-            ])
-        ))
+        (linkedCode (declared ab) [
+          first
+          second
+        ])
         (served (
           closeWith adapter first.projection (frag [
             first
@@ -349,11 +362,10 @@ in
           ])
         ))
       ];
+    # The first arm's `a` in the second supply is now a second offer (u5jy1); the second arm still
+    # shows that a linked node's demands come from its own supply, not the argument.
     expected = [
-      {
-        a = "A1";
-        b = "B";
-      }
+      "import-already-filled"
       { refused = "linkset-incoherent"; }
     ];
   };
@@ -411,20 +423,6 @@ in
     expected = {
       a = "ONE";
       b = "TWO";
-    };
-  };
-
-  flake.tests.crossing-siblings-per-supply.test-control-a-helper-named-like-an-import-other-order = {
-    expr = run ab [
-      (supply "two" { a = L "A1"; })
-      (supply "one" {
-        b = R "a";
-        a = L "A2";
-      })
-    ];
-    expected = {
-      a = "A1";
-      b = "A2";
     };
   };
 

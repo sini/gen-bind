@@ -102,8 +102,10 @@ let
         n: _: _testHashIdentity "value" [ "from" "name" ] (l: if l == "from" then origin else n)
       ) bindings;
     }).value;
+  # Two supplies with different names linked in turn; the `projection` argument is deliberately
+  # WRONG for them, so only a node read in its own supply's projection gives the right answer.
   twoLinked =
-    first: second:
+    projection: first: second:
     let
       frag =
         (x.declare (sig {
@@ -114,7 +116,7 @@ let
       args = {
         unit = "igloo";
         crossings = builtins.attrValues linkedFrag.nodes;
-        projection = first.projection // second.projection;
+        inherit projection;
       };
     in
     {
@@ -272,12 +274,10 @@ in
   };
 
   # `derived` reads each linked crossing in its own supply's projection, never the joined one.
-  flake.tests.crossing-asserted.test-derived-reads-the-own-supply-an-exact-node-with-an-asserted-helper = {
-    expr = twoLinked (supply "one" { a = termedB (t.lit 1); }) (
-      supply "two" {
-        b = termedB (t.lit 2);
-        a = plainB 3;
-      }
+  flake.tests.crossing-asserted.test-derived-reads-the-own-supply-not-an-empty-argument = {
+    # An empty argument: read by mistake it names neither crossing.
+    expr = twoLinked { } (supply "one" { a = termedB (t.lit 1); }) (
+      supply "two" { b = termedB (t.lit 2); }
     );
     expected = {
       linked = true;
@@ -285,13 +285,12 @@ in
     };
   };
 
-  flake.tests.crossing-asserted.test-derived-reads-the-own-supply-an-asserted-node-with-an-exact-helper = {
-    expr = twoLinked (supply "one" { a = plainB 1; }) (
-      supply "two" {
-        b = termedB (t.lit 2);
-        a = termedB (t.lit 3);
-      }
-    );
+  flake.tests.crossing-asserted.test-derived-reads-the-own-supply-not-an-argument-calling-it-exact = {
+    # An argument in which `a` is a literal: read by mistake it answers true.
+    expr = twoLinked (proj {
+      a = termedB (t.lit 3);
+      b = termedB (t.lit 2);
+    }) (supply "one" { a = plainB 1; }) (supply "two" { b = termedB (t.lit 2); });
     expected = {
       linked = false;
       complete = false;

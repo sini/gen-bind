@@ -141,6 +141,8 @@ in
     readCtxUnresolvableSibling = "readctx-unresolvable-sibling";
     readFromNamesNonMember = "readfrom-names-non-member";
     proposalAgainstSealed = "proposal-against-sealed";
+    importAlreadyFilled = "import-already-filled";
+    mergePolicyNotBuilt = "merge-policy-not-built";
 
     # resolution
     pathOperandStoreCopying = "path-operand-store-copying-former";
