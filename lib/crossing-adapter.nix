@@ -198,7 +198,7 @@ let
         ;
     in
     if staticityAdmissible then
-      if deltaExact != "EXACT" then
+      if deltaExact != "EXACT" && deltaExact != "ASSERTED" then
         refuse {
           code = codes.substrateDemandInexact;
           blamed = party.supplier;

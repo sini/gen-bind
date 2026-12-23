@@ -36,6 +36,7 @@ let
 
   exact = {
     exact = "EXACT";
+    asserted = "ASSERTED";
     approx = "APPROX";
   };
 
@@ -44,15 +45,27 @@ let
     exact = exact.exact;
   };
 
+  # A plain value: "reads no target" is the caller's word, not a derived fact.
+  assertedEmpty = {
+    targets = [ ];
+    exact = exact.asserted;
+  };
+
   approxEmpty = {
     targets = [ ];
     exact = exact.approx;
   };
 
-  # (S1,e1) join (S2,e2) = (S1 union S2, e1 and e2)
+  # (S1,e1) join (S2,e2) = (S1 union S2, the weaker of e1 and e2): EXACT, ASSERTED, APPROX
   join = a: b: {
     targets = prelude.unique (a.targets ++ b.targets);
-    exact = if a.exact == exact.exact && b.exact == exact.exact then exact.exact else exact.approx;
+    exact =
+      if a.exact == exact.approx || b.exact == exact.approx then
+        exact.approx
+      else if a.exact == exact.asserted || b.exact == exact.asserted then
+        exact.asserted
+      else
+        exact.exact;
   };
 
   joinAll = xs: prelude.foldl' join empty xs;
@@ -206,7 +219,7 @@ let
           exact = exact.approx;
         }
       else if b.__binding == "Plain" then
-        empty
+        assertedEmpty
       else
         memo.${head} or approxEmpty;
 
@@ -223,7 +236,7 @@ let
     else if b.__binding == "Termed" then
       deltaTerm sigma memo b.term
     else
-      empty;
+      assertedEmpty;
 
   # ── the materialized projection (§2.10's `DeltaProjection`) ──────────────────
   # Keyed by BINDING, carrying the set AND the exactness bit, already computed.

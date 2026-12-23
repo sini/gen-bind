@@ -221,10 +221,11 @@ in
     };
   };
 
-  # By the `Plain` equation, NOT by falling through: a Plain sibling costs
-  # exactness NOTHING, so a closure of Termed and Plain is exact and a width
-  # written as "entirely Termed" would exclude it wrongly.
-  flake.tests.crossing-delta.test-control-sibling-plain-is-empty-and-exact = {
+  # By the `Plain` equation, NOT by falling through: a Plain sibling demands no
+  # target by the caller's word, which Nix cannot check on an unevaluated value,
+  # so its empty set is ASSERTED and a term reading it inherits the word. A
+  # literal (`lit`) stays EXACT: it is forced when built.
+  flake.tests.crossing-delta.test-control-sibling-plain-is-empty-and-asserted = {
     expr =
       (proj {
         base = plainB { host = "igloo"; };
@@ -232,7 +233,7 @@ in
       }).reader;
     expected = {
       targets = [ ];
-      exact = "EXACT";
+      exact = "ASSERTED";
     };
   };
 

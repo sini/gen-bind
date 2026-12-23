@@ -340,14 +340,15 @@ in
         };
       }) (nodesOf linkedFragment.value)
     );
+    # A plain value, and a term reading one, carry the caller's word: ASSERTED.
     expected = {
       base = {
         staticityAdmissible = true;
-        deltaExact = "EXACT";
+        deltaExact = "ASSERTED";
       };
       derived = {
         staticityAdmissible = true;
-        deltaExact = "EXACT";
+        deltaExact = "ASSERTED";
       };
     };
   };

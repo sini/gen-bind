@@ -7,8 +7,11 @@
 # A binding's population is decidable from its TAG; no reader classifies
 # anything, and the residue row of §2.11 conditions on a declared thing:
 #
-#   Plain    — carries no demand at all, but IS traversed by the crossing
-#              queries, so it carries the floor mark like every other node.
+#   Plain    — demands no target by the caller's word: Nix cannot say what
+#              an unevaluated value will read, so its empty demand set is
+#              ASSERTED, not EXACT (a `lit` term is the derived form). It IS
+#              traversed by the crossing queries, so it carries the floor mark
+#              like every other node.
 #   Termed   — P-A. The substrate-assembled body: a first-order term the
 #              substrate interprets, over which the demand set is COMPUTED.
 #   Scoped   — P-B. A Nix expression in its own FILE, loaded with a

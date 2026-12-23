@@ -106,7 +106,10 @@ let
   #       Substrate placement at all — the exactness belt refuses them one step
   #       earlier (`substrate-placement-inexact-demand`). Either way a unit that
   #       is `linked` wrongly true CANNOT silently cross carrying an unresolvable
-  #       reference; it fails, by name.
+  #       reference; it fails, by name. This bound is for Floor-marked bindings
+  #       only: a plain value's hidden read is checked by nothing, so it is
+  #       ASSERTED and `linked` (which requires every demand set derived) is
+  #       false for it.
   #
   # (a) is armed at crossing-linkset.test-floor-narrowing-is-not-transitive;
   # (b) at crossing-operations.test-a-linked-wrongly-true-unit-still-refuses-at-close,
@@ -144,6 +147,9 @@ let
     in
     builtins.filter (t: t != unit) (prelude.unique demanded);
 
+  # Is every demand set complete by derivation? Floor-marked crossings count too: this names no target.
+  derived = args: builtins.all (c: deltaLib.isExact (projectionOf args c) (nameOf c)) args.crossings;
+
   environmentFields = [
     "unit"
     "crossings"
@@ -159,7 +165,7 @@ let
     name = "gen-bind.crossing.linked";
     required = environmentFields;
     open = true;
-  } (args: environmentCore args == [ ]);
+  } (args: environmentCore args == [ ] && derived args);
 
   coherenceCore =
     args:
@@ -174,7 +180,10 @@ let
       offending = builtins.filter (t: !(prelude.elem t linkset.members)) e;
     in
     if offending == [ ] then
-      ok e
+      ok {
+        environment = e;
+        complete = derived args;
+      }
     else
       refuse {
         code = codes.linksetIncoherent;

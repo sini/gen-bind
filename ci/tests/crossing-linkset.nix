@@ -19,6 +19,7 @@ let
 
   bindings = {
     quiet = plainB 1;
+    literal = termedB (t.lit 1);
     fromIceberg = termedB (t.readFrom "iceberg" [ "x" ]);
     fromSelf = termedB (t.readFrom "igloo" [ "y" ]);
     opaque = wrappedB "glacier" (_: 1);
@@ -168,10 +169,11 @@ in
 
   # `linked(u)` licenses evaluating and shipping a unit ALONE — and, contracts
   # now being first-order data with a structural identity, caching it too.
+  # It is shown only when every demand set is derived: a literal, not a plain value (ASSERTED).
   flake.tests.crossing-linkset.test-linked-is-true-when-the-environment-is-empty = {
     expr = x.linked {
       unit = "igloo";
-      crossings = [ (node "quiet") ];
+      crossings = [ (node "literal") ];
       inherit projection;
     };
     expected = true;
@@ -231,10 +233,14 @@ in
           "glacier"
         ];
       }).value;
-    expected = [
-      "iceberg"
-      "glacier"
-    ];
+    # The wrapped `opaque` is APPROX, so the list is not known to be complete.
+    expected = {
+      environment = [
+        "iceberg"
+        "glacier"
+      ];
+      complete = false;
+    };
   };
 
   # ── the linkset is TOTAL over its one field.
