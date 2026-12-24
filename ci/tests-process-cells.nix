@@ -105,18 +105,29 @@ let
       exports = { };
     } { kind = "body"; }).value;
   linked = r: f: (ops.link "host" r f).value;
-  first = linked (registered (
-    builtins.listToAttrs (
-      builtins.map (n: {
-        name = n;
-        value = plain n;
-      }) names
-    )
-  )) fragment;
+  plainBindings = builtins.listToAttrs (
+    builtins.map (n: {
+      name = n;
+      value = plain n;
+    }) names
+  );
+  first = linked (registered plainBindings) fragment;
   nodeCount = f: builtins.length (builtins.attrNames f.nodes);
 
   cells = {
     link-first = nodeCount first;
+    # Force the general solver too. One sibling read keeps this supply out of the zero-height shortcut.
+    link-mixed = nodeCount (
+      linked (registered (
+        plainBindings
+        // {
+          a1 = genBind.crossing.binding.termed {
+            term = genBind.crossing.term.readCtx "a0" [ ];
+            mark = genBind.crossing.mark.open;
+          };
+        }
+      )) fragment
+    );
     link-second = nodeCount (linked (registered { b = plain "b"; }) first);
     # The exceeding control: the same second link with the first link's crossing list forced, the
     # shape of a second link that reads the list.

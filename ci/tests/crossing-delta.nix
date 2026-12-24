@@ -49,6 +49,44 @@ let
   };
 in
 {
+  flake.tests.crossing-delta.test-settling-keys-leaves-binding-values-lazy =
+    let
+      leaf = plainB (throw "payload forced");
+    in
+    {
+      expr = [
+        (heights { inherit leaf; })
+        (heights {
+          inherit leaf;
+          reader = termedB (t.readCtx "leaf" [ ]);
+        })
+        (builtins.tryEval leaf.value).success
+      ];
+      expected = [
+        { leaf = 0; }
+        {
+          leaf = 0;
+          reader = 1;
+        }
+        false
+      ];
+    };
+
+  flake.tests.crossing-delta.test-stalled-round-excludes-the-settled-prefix = {
+    expr =
+      (reg (
+        chain
+        // {
+          loop = termedB (t.readCtx "loop" [ ]);
+          dependent = termedB (t.readCtx "loop" [ ]);
+        }
+      )).refusal.witness.withoutFiniteHeight;
+    expected = [
+      "dependent"
+      "loop"
+    ];
+  };
+
   # ── §2.4a-i property 3: a REFERENCE-FREE SIBLING SITS BELOW EVERYTHING, so the
   #    strictly-lower relation holds by construction and a same-level read of a
   #    reference-free sibling is not refused but UNCONSTRUCTIBLE.

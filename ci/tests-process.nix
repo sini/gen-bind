@@ -109,9 +109,40 @@
           [ "$((2 * (d100 - d10)))" -le 90 ] && [ "$((2 * (d1000 - d100)))" -le 900 ] \
             || die link-second-cost "a second link grows with the crossings the fragment holds: $d10 / $d100 / $d1000 thunks at 10 / 100 / 1000"
 
+          # The single-supply regression is distinct from the second-link slope. A wide mixed
+          # supply must reach stratification even when plain supplies take the height-zero path.
+          case "$(nix-instantiate --version | head -1)" in
+            *Lix*) plainLimit=104 ;;
+            *) plainLimit=91 ;;
+          esac
+          prevN=1000 prevThunks=$f1000
+          for n in 2000 4000; do
+            at link-first "$n" "$n"
+            step=$((thunks - prevThunks))
+            width=$((n - prevN))
+            echo "link-first: $n bindings, $thunks thunks, step $step over $width"
+            (( step > 0 && step <= plainLimit * width )) || die link-first "thunk slope outside (0, $plainLimit] at $n"
+            prevN=$n prevThunks=$thunks
+          done
+
+          # A strict fold that still scans every name passes the depth test. Count its calls.
+          prevN=0 prevCalls=0
+          for n in 100 500 1000 2000 4000; do
+            at link-mixed "$n" "$n"
+            calls=$(sed -n 's/.*"nrFunctionCalls": *\([0-9][0-9]*\).*/\1/p' "$TMPDIR/stats")
+            [ -n "$calls" ] || die link-mixed "no nrFunctionCalls in the statistics"
+            echo "link-mixed: $n bindings, $calls calls, $thunks thunks"
+            if (( prevN > 0 )); then
+              step=$((calls - prevCalls))
+              width=$((n - prevN))
+              (( step > 0 && step <= 160 * width )) || die link-mixed "call slope outside (0, 160] at $n"
+            fi
+            prevN=$n prevCalls=$calls
+          done
+
           # 0/0 is a false pass: the runner must have executed every evaluation above.
-          [ "$ran" = "13" ] || die runner "expected 13 evaluations, ran $ran"
-          echo "tests-process: 2 cells, every exit read unpiped, every count read" > $out
+          [ "$ran" = "20" ] || die runner "expected 20 evaluations, ran $ran"
+          echo "tests-process: 4 cells, every exit read unpiped, every count read" > $out
         ''
         + ''
           cat "$out"

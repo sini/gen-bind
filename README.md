@@ -849,7 +849,7 @@ invariant. A gate that skips a file is worse than no gate, because it reads as a
 
 ## Testing
 
-**629 tests across 36 suites** (`nix-unit --flake ./ci#tests` ⇒ `629/629 successful`) —
+**631 tests across 36 suites** (`nix-unit --flake ./ci#tests` ⇒ `631/631 successful`) —
 `applicable`, `arg-env`, `compose`, `contract`, `counted-runs`, `crossing-adapter`,
 `crossing-adapter-set`, `crossing-asserted`, `crossing-binding-key`, `crossing-binding-origin`,
 `crossing-contract`, `crossing-delta`, `crossing-extent-peer`, `crossing-linkset`,

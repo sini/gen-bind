@@ -98,36 +98,48 @@ let
     bindings:
     let
       names = builtins.attrNames bindings;
-      edges = prelude.genAttrs names (n: outEdges bindings.${n});
-      resolvable = prelude.genAttrs names (n: builtins.filter (h: bindings ? ${h}) edges.${n});
+      edges = builtins.mapAttrs (_: outEdges) bindings;
+      resolvable = builtins.mapAttrs (_: builtins.filter (h: bindings ? ${h})) edges;
 
+      # A round depends only on the preceding key set. Keep blocked names in witness order.
       step =
-        st:
-        let
-          settled = builtins.filter (
-            n: !(st.heights ? ${n}) && builtins.all (h: st.heights ? ${h}) resolvable.${n}
-          ) names;
-          heightOf =
-            n:
-            if edges.${n} == [ ] then
-              0
-            else
-              1 + prelude.foldl' (acc: h: prelude.max acc st.heights.${h}) 0 resolvable.${n};
-        in
-        {
-          heights = st.heights // prelude.genAttrs settled heightOf;
-        };
+        st: _:
+        if st.pending == [ ] then
+          st
+        else
+          let
+            split = prelude.partition (n: builtins.all (h: st.heights ? ${h}) resolvable.${n}) st.pending;
+            heightOf =
+              n:
+              if edges.${n} == [ ] then
+                0
+              else
+                1 + prelude.foldl' (acc: h: prelude.max acc st.heights.${h}) 0 resolvable.${n};
+            heights = st.heights // prelude.genAttrs split.right heightOf;
+          in
+          if split.right == [ ] then
+            {
+              inherit (st) heights;
+              pending = [ ];
+              blocked = st.pending;
+            }
+          # A strict fold over records alone leaves a pending heights field per round.
+          else
+            builtins.seq heights {
+              inherit heights;
+              pending = split.wrong;
+            };
 
-      # A bounded iteration: at most |bindings| rounds do work, and the step is
-      # the identity once no work remains, so FAILURE TO REACH A FIXED POINT IS
-      # THE REFUSAL. Non-termination does not arise.
-      final = prelude.foldl' (st: _: step st) { heights = { }; } (
-        prelude.range 1 (builtins.length names)
-      );
-
-      unstratified = builtins.filter (n: !(final.heights ? ${n})) names;
+      final = prelude.foldl' step {
+        heights = { };
+        pending = names;
+      } (prelude.range 1 (builtins.length names));
+      unstratified = final.blocked or final.pending;
     in
-    if unstratified != [ ] then
+    # Only Termed contributes sibling reads. A plain supply needs no round or edge tables.
+    if builtins.all (n: bindings.${n}.__binding != "Termed") names then
+      ok (prelude.genAttrs names (_: 0))
+    else if unstratified != [ ] then
       refuse {
         code = codes.supplyUnstratifiable;
         blamed = party.supplier;
