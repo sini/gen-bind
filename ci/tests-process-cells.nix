@@ -1,6 +1,7 @@
 # THE PER-PROCESS CELLS — the hosted terminal's peer read: a class of n nodes, a
 # reader with one declared peer handed through `peersOf`, and the adapter's `specialArgs.nodes` read
-# deep. `tests-process.nix` reads the evaluator's thunk count.
+# deep; and a second `link` on a fragment already holding n crossings. `tests-process.nix` reads
+# the evaluator's thunk count.
 #
 # Verdict is a PROCESS EXIT read by `tests-process.nix` (one fixture per process). Sources arrive as
 # ARGUMENTS rather than through `fetchTree`, and every dependency is rebuilt from its own `lib/` with
@@ -55,7 +56,73 @@ let
     readerId = name 0;
   };
 
+  # `link`'s cost on a fragment that already holds crossings. A fragment declares n + 1 imports,
+  # `a0`..`a(n-1)` and `b`; `link-first` links one supply filling the n `a` names, `link-second` then
+  # links a second supply filling `b`. The two share the declaration and the first link, so their
+  # difference is the second link alone, whose one binding owes a cost independent of n. Each value
+  # is the crossing count, read off `nodes`, so `crossings` stays unforced.
+  ops =
+    (genBind.crossing.mkOperations {
+      hashIdentity =
+        kind: labels: relatumOf:
+        builtins.hashString "sha256" (
+          kind
+          + "@"
+          + builtins.concatStringsSep "|" (builtins.map (l: l + "=" + builtins.toJSON (relatumOf l)) labels)
+        );
+    }).value;
+  decl = {
+    merge = "one";
+    contract = genBind.crossing.contractTerm.any;
+    required = true;
+    sealed = false;
+    origin = "decl";
+    satisfiedBy = null;
+  };
+  plain =
+    v:
+    genBind.crossing.binding.plain {
+      value = v;
+      mark = genBind.crossing.mark.open;
+    };
+  registered =
+    bindings:
+    (ops.registerSupply {
+      inherit bindings;
+      proposals = { };
+      origins = builtins.mapAttrs (_: _: "supply") bindings;
+      valueIdentities = builtins.mapAttrs (n: _: "value-${n}") bindings;
+    }).value;
+  names = builtins.genList (k: "a${toString k}") size;
+  fragment =
+    (ops.declare {
+      imports = builtins.listToAttrs (
+        builtins.map (n: {
+          name = n;
+          value = decl;
+        }) (names ++ [ "b" ])
+      );
+      exports = { };
+    } { kind = "body"; }).value;
+  linked = r: f: (ops.link "host" r f).value;
+  first = linked (registered (
+    builtins.listToAttrs (
+      builtins.map (n: {
+        name = n;
+        value = plain n;
+      }) names
+    )
+  )) fragment;
+  nodeCount = f: builtins.length (builtins.attrNames f.nodes);
+
   cells = {
+    link-first = nodeCount first;
+    link-second = nodeCount (linked (registered { b = plain "b"; }) first);
+    # The exceeding control: the same second link with the first link's crossing list forced, the
+    # shape of a second link that reads the list.
+    link-second-forcing = builtins.seq (builtins.length first.crossings) (
+      nodeCount (linked (registered { b = plain "b"; }) first)
+    );
     # The reader's handed peer set; its value is the number of nodes handed.
     peers = builtins.length (builtins.attrNames (adapter.wrapUnit (adapter.bindFormals { } [ ]) [ ]));
     # The floor: the class itself, built and read, nothing handed.

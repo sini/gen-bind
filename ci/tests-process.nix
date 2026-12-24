@@ -88,9 +88,30 @@
           [ "$((f64 - f16))" -gt 0 ] || die peer-read-slope "could not measure: the class costs nothing to build ($f16 / $f64)"
           [ "$s" -le 0 ] || die peer-read-slope "the peer read grows with the class: $s thunks from 16 to 64 nodes"
 
+          # A second `link` costs the same whatever the fragment already holds (den-hoag-qgb3i). The
+          # two arms share the declaration and the first link of n names, so the difference d is the
+          # second link alone, and comparing d across n cancels its constant. Measured d = 213 at n = 10,
+          # 100, 400 and 1000 on all three evaluators: slope 0. Re-planting the second-offer check as
+          # `fragment.crossings == [ ]` forces the first link's crossing list, d = 243 / 423 / 1023 /
+          # 2223: slope 2 thunks per held crossing, on all three. The ceiling is half a thunk per held
+          # crossing over each segment; the forcing arm, the same link with that list forced, must
+          # exceed it in every run, so the ceiling is shown to discriminate where it is read.
+          for n in 10 100 1000; do
+            at link-first "$n" "$n"; f=$thunks
+            at link-second "$n" "$((n + 1))"; s=$thunks
+            at link-second-forcing "$n" "$((n + 1))"; c=$thunks
+            eval "d$n=$((s - f)) c$n=$((c - f)) f$n=$f"
+          done
+          echo "link-second-cost: second link $d10 / $d100 / $d1000 thunks, forcing control $c10 / $c100 / $c1000, at 10 / 100 / 1000 held crossings"
+          [ "$f1000" -gt "$f10" ] || die link-second-cost "could not measure: the first link costs nothing per name ($f10 / $f1000)"
+          [ "$((2 * (c100 - c10)))" -gt 90 ] && [ "$((2 * (c1000 - c100)))" -gt 900 ] \
+            || die link-second-cost "could not measure: the forcing control stays under the ceiling ($c10 / $c100 / $c1000)"
+          [ "$((2 * (d100 - d10)))" -le 90 ] && [ "$((2 * (d1000 - d100)))" -le 900 ] \
+            || die link-second-cost "a second link grows with the crossings the fragment holds: $d10 / $d100 / $d1000 thunks at 10 / 100 / 1000"
+
           # 0/0 is a false pass: the runner must have executed every evaluation above.
-          [ "$ran" = "4" ] || die runner "expected 4 evaluations, ran $ran"
-          echo "tests-process: 1 cell, every exit read unpiped, every count read" > $out
+          [ "$ran" = "13" ] || die runner "expected 13 evaluations, ran $ran"
+          echo "tests-process: 2 cells, every exit read unpiped, every count read" > $out
         ''
         + ''
           cat "$out"
