@@ -140,9 +140,24 @@
             prevN=$n prevCalls=$calls
           done
 
+          # `close` forces the selected path only (den-hoag-pzv67): an unselected arm's body is never
+          # read, so a gate whose unselected body holds n elements closes at a cost independent of n.
+          # The forcing arm, the same close with that body forced, must grow with n in every run, so
+          # the flat reading is shown to discriminate where it is read.
+          for n in 10 1000; do
+            at close-select "$n" 1; s=$thunks
+            at close-select-forcing "$n" 1; c=$thunks
+            eval "cs$n=$s cf$n=$c"
+          done
+          echo "close-select-cost: close $cs10 / $cs1000 thunks, forcing control $cf10 / $cf1000, at 10 / 1000 unselected elements"
+          [ "$((2 * (cf1000 - cf10)))" -gt 990 ] \
+            || die close-select-cost "could not measure: the forcing control does not grow with the unselected body ($cf10 / $cf1000)"
+          [ "$((cs1000 - cs10))" -le 0 ] \
+            || die close-select-cost "close forces an unselected arm's body: $cs10 / $cs1000 thunks at 10 / 1000 elements"
+
           # 0/0 is a false pass: the runner must have executed every evaluation above.
-          [ "$ran" = "20" ] || die runner "expected 20 evaluations, ran $ran"
-          echo "tests-process: 4 cells, every exit read unpiped, every count read" > $out
+          [ "$ran" = "24" ] || die runner "expected 24 evaluations, ran $ran"
+          echo "tests-process: 5 cells, every exit read unpiped, every count read" > $out
         ''
         + ''
           cat "$out"

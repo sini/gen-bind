@@ -51,6 +51,30 @@ let
 
   c = x.contractTerm;
 
+  # The gate cells' fixtures: an optional import never refuses as unsatisfied, so
+  # a gate built from them closes on its selection alone.
+  optImp = imp c.any // {
+    required = false;
+  };
+  gateOf =
+    keys: select:
+    (x.gate {
+      enum = keys;
+      inherit select;
+      branches = builtins.listToAttrs (
+        map (k: {
+          name = k;
+          value = (x.declare (sig { "from${k}" = optImp; }) { kind = "body-${k}"; }).value;
+        }) keys
+      );
+    }).value;
+  closeGated = x.close "igloo" { } { members = [ ]; } adapter;
+  # Total readers: a refusal reads as its code, so a red cell reports what it got
+  # instead of aborting the suite on a missing attribute.
+  kindOf = r: if x.isRefusal r then "refused:${codeOf r}" else r.value.body.kind;
+  witnessOf = r: if x.isRefusal r then r.refusal.witness else { };
+  codeOr = r: if x.isRefusal r then codeOf r else "admitted";
+
   simpleBindings = {
     base = plainB { host = "igloo"; };
     derived = termedB (t.readCtx "base" [ "host" ]);
@@ -1230,6 +1254,202 @@ in
       in
       x.isOk (x.close "igloo" { } { members = [ ]; } adapter g);
     expected = true;
+  };
+
+  # ── a gate with SEVERAL branches closes on the one its select names. Jones's
+  #    Trick (§12.2 and §4.8.3) materialises every arm and runs the matching one;
+  #    with a static select the case collapses to that arm, so `close` resolves
+  #    the selection first and applies the one-body rule to the selected arm.
+  flake.tests.crossing-operations.test-close-admits-a-many-branch-gate = {
+    expr = [
+      (x.isOk (closeGated (gateOf [ "a" "b" ] (x.selectTerm.literal "a"))))
+      (x.isOk (closeGated (gateOf [ "a" "b" "c" ] (x.selectTerm.literal "c"))))
+    ];
+    expected = [
+      true
+      true
+    ];
+  };
+
+  # Admission alone passes a close that always takes the first arm, so the body
+  # delivered is read for every key.
+  flake.tests.crossing-operations.test-close-delivers-the-selected-branch-body = {
+    expr = map (k: kindOf (closeGated (gateOf [ "a" "b" "c" ] (x.selectTerm.literal k)))) [
+      "a"
+      "b"
+      "c"
+    ];
+    expected = [
+      "body-a"
+      "body-b"
+      "body-c"
+    ];
+  };
+
+  # The union still binds at `close`: an unselected branch's unsatisfied required
+  # import is refused whichever branch the select names.
+  flake.tests.crossing-operations.test-close-checks-every-branch-import-whatever-it-selects = {
+    expr =
+      map
+        (
+          k:
+          let
+            r = closeGated (
+              (x.gate {
+                enum = [
+                  "a"
+                  "b"
+                ];
+                select = x.selectTerm.literal k;
+                branches = {
+                  a = (x.declare (sig { fromA = optImp; }) { kind = "body-a"; }).value;
+                  b = (x.declare (sig { needB = imp c.any; }) { kind = "body-b"; }).value;
+                };
+              }).value
+            );
+          in
+          {
+            code = codeOr r;
+            names = (witnessOf r).names or null;
+          }
+        )
+        [
+          "a"
+          "b"
+        ];
+    expected = [
+      {
+        code = "required-import-unsatisfied";
+        names = [ "needB" ];
+      }
+      {
+        code = "required-import-unsatisfied";
+        names = [ "needB" ];
+      }
+    ];
+  };
+
+  # An unmatched select on a many-branch gate is refused BY NAME, with the value
+  # it carried, not masked as a body count.
+  flake.tests.crossing-operations.test-close-refuses-a-many-branch-select-by-name = {
+    expr =
+      let
+        outside = closeGated (gateOf [ "a" "b" "c" ] (x.selectTerm.literal "zzz"));
+        unread = closeGated (gateOf [ "a" "b" "c" ] (x.selectTerm.readOption [ "o" ]));
+      in
+      {
+        outside = {
+          code = codeOr outside;
+          actual = (witnessOf outside).actual or null;
+          enum = (witnessOf outside).enum or null;
+        };
+        unread = codeOr unread;
+      };
+    expected = {
+      outside = {
+        code = "gate-select-outside-enum";
+        actual = "zzz";
+        enum = [
+          "a"
+          "b"
+          "c"
+        ];
+      };
+      unread = "value-not-obtainable";
+    };
+  };
+
+  # Composition never drops a body: a merged plain fragment and a second gate
+  # each keep theirs, so both closes count two selected bodies; a gate nested as a
+  # branch resolves its own selection.
+  flake.tests.crossing-operations.test-close-drops-no-body-of-a-composed-gate = {
+    expr =
+      let
+        gate2 = gateOf [ "a" "b" ] (x.selectTerm.literal "a");
+        plain = (x.declare (sig { p = optImp; }) { kind = "plain"; }).value;
+        bodyCount = r: [
+          (codeOr r)
+          ((witnessOf r).bodies or null)
+        ];
+      in
+      {
+        withPlain = bodyCount (closeGated (x.merge gate2 plain).value);
+        withGate = bodyCount (
+          closeGated (x.merge gate2 (gateOf [ "c" "d" "e" ] (x.selectTerm.literal "d"))).value
+        );
+        nested = kindOf (
+          closeGated
+            (x.gate {
+              enum = [ "outer" ];
+              select = x.selectTerm.literal "outer";
+              branches.outer = gateOf [ "a" "b" ] (x.selectTerm.literal "b");
+            }).value
+        );
+      };
+    expected = {
+      withPlain = [
+        "close-body-count"
+        2
+      ];
+      withGate = [
+        "close-body-count"
+        2
+      ];
+      nested = "body-b";
+    };
+  };
+
+  # Selection is checked on the RESOLVED path only; imports, placement and
+  # contracts range over the union. An unselected arm's select is never consulted
+  # (Jones applies the context to the matched value alone), and the same arm is
+  # refused once it is selected.
+  flake.tests.crossing-operations.test-close-consults-only-the-selected-path-select = {
+    expr =
+      let
+        outer =
+          sel:
+          (x.gate {
+            enum = [
+              "a"
+              "b"
+            ];
+            select = x.selectTerm.literal sel;
+            branches = {
+              a = (x.declare (sig { fa = optImp; }) { kind = "out-a"; }).value;
+              b = gateOf [ "p" "q" ] (x.selectTerm.literal "zzz");
+            };
+          }).value;
+        dead = closeGated (outer "a");
+        live = closeGated (outer "b");
+      in
+      {
+        dead = kindOf dead;
+        live = codeOr live;
+      };
+    expected = {
+      dead = "out-a";
+      live = "gate-select-outside-enum";
+    };
+  };
+
+  # `close` forces the selected path only: an unselected arm's body is never
+  # read, so a throwing one closes clean.
+  flake.tests.crossing-operations.test-close-never-forces-an-unselected-body = {
+    expr = kindOf (
+      closeGated
+        (x.gate {
+          enum = [
+            "a"
+            "b"
+          ];
+          select = x.selectTerm.literal "a";
+          branches = {
+            a = (x.declare (sig { fromA = optImp; }) { kind = "body-a"; }).value;
+            b = (x.declare (sig { fromB = optImp; }) (throw "close forced an unselected body")).value;
+          };
+        }).value
+    );
+    expected = "body-a";
   };
 
   # ── the TargetUnit is OPAQUE: `close` returns exactly what the adapter built

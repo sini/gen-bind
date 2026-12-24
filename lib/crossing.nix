@@ -357,7 +357,7 @@ let
         edges = {
           satisfiedBy = satisfiedByEdges s;
         };
-        gate = null;
+        alternatives = [ ];
       })
     );
 
@@ -485,7 +485,9 @@ let
           edges = {
             satisfiedBy = fa.edges.satisfiedBy // fb.edges.satisfiedBy;
           };
-          gate = if fa.gate != null then fa.gate else fb.gate;
+          # Every gate either side carries is kept, as every body is: `close`
+          # resolves each one, so a merged gate's selection is never dropped.
+          alternatives = fa.alternatives ++ fb.alternatives;
         })
       );
 
@@ -617,9 +619,17 @@ let
           mkFragment (
             merged
             // {
-              gate = {
-                inherit (g) enum select;
-              };
+              # The union above is the INTERFACE; the bodies stay KEYED, one
+              # alternative holding each branch's own bodies and alternatives,
+              # so `close` can apply the one-body rule to the selected arm.
+              # A gated fragment carries no unselected body of its own.
+              bodies = [ ];
+              alternatives = [
+                {
+                  inherit (g) enum select;
+                  byKey = builtins.mapAttrs (_: b: { inherit (b) bodies alternatives; }) g.branches;
+                }
+              ];
             }
           )
         )
@@ -972,19 +982,18 @@ let
         && r.value.placement.time == adapterLib.time.substrate;
       substratePlacedNames = builtins.map (r: r.value.name) (builtins.filter substrateConsulted placed);
 
-      gateCheck =
-        if fragment.gate == null then
-          ok null
-        else if fragment.gate.select.__selectTerm == "Literal" then
-          if prelude.elem fragment.gate.select.key fragment.gate.enum then
-            ok fragment.gate.select.key
+      selectCheck =
+        alt:
+        if alt.select.__selectTerm == "Literal" then
+          if prelude.elem alt.select.key alt.enum then
+            ok alt.select.key
           else
             refuse {
               code = codes.gateSelectOutsideEnum;
               blamed = party.supplier;
               witness = {
-                actual = fragment.gate.select.key;
-                inherit (fragment.gate) enum;
+                actual = alt.select.key;
+                inherit (alt) enum;
               };
             }
         else
@@ -997,6 +1006,20 @@ let
               missingCarrier = "the consuming target's option environment";
             };
           };
+
+      # The bodies `close` delivers: the fragment's own, then each alternative's
+      # SELECTED arm, resolved recursively for a gate nested in a branch. With a
+      # static select Jones's residual `case` collapses to the matching arm, so
+      # only that arm's select and bodies are read; an unselected arm is never
+      # forced.
+      resolveSet =
+        set:
+        prelude.foldl' (
+          acc: alt:
+          andThen acc (
+            xs: andThen (selectCheck alt) (k: andThen (resolveSet alt.byKey.${k}) (ys: ok (xs ++ ys)))
+          )
+        ) (ok set.bodies) set.alternatives;
     in
     if !(tokenValid fragment) then
       tokenRefusal fragment
@@ -1009,51 +1032,53 @@ let
             k: !(builtins.elem k substratePlacedNames)
           ) declaredThunkBindings;
         in
-        if builtins.length fragment.bodies != 1 then
-          # DERIVED FROM OPACITY, not invented: Body is target-owned and produced
-          # or consumed ONLY by an Adapter, so the substrate cannot combine two.
-          # A merged multi-body fragment fails LOUDLY here rather than having one
-          # of its bodies silently dropped.
-          refuse {
-            code = codes.bodyCount;
-            blamed = party.caller;
-            witness = {
-              bodies = builtins.length fragment.bodies;
-            };
-          }
-        else if unsatisfiedRequired != [ ] then
-          refuse {
-            code = codes.requiredImportUnsatisfied;
-            blamed = party.supplier;
-            witness = {
-              names = unsatisfiedRequired;
-              origins = builtins.map (n: fragment.signature.imports.${n}.origin) unsatisfiedRequired;
-            };
-          }
-        else if badPlacement != null then
-          badPlacement
-        else if unmatchedThunkBindings != [ ] then
-          # §2.3's check, restated per P2 (regate P2, applied at landing): a
-          # declared key naming nothing THIS ADAPTER WILL CONSULT — not merely
-          # naming no crossed import. `substratePlacedNames` is the
-          # (Formals, Substrate) subset `bindFormals`/`isThunkArg` ever reads;
-          # scoping to it (rather than to `nodeList` whole) is what keeps a
-          # declaration over a TargetInvoked-placed import from passing this
-          # check and then never being consulted — the exact vacuity 2b was
-          # rejected for, reachable here only by a mixed-channel Adapter no
-          # shipped instance is, but the Adapter type permits it.
-          refuse {
-            code = codes.thunkBindingsUnmatched;
-            blamed = party.adapterSelector;
-            witness = {
-              declared = declaredThunkBindings;
-              unmatched = unmatchedThunkBindings;
-              crossed = substratePlacedNames;
-            };
-          }
-        else
-          andThen gateCheck (
-            _:
+        # Selection resolves BEFORE the body rule: the rule counts the selected
+        # bodies, never an unselected alternative.
+        andThen (resolveSet fragment) (
+          selected:
+          if builtins.length selected != 1 then
+            # DERIVED FROM OPACITY, not invented: Body is target-owned and produced
+            # or consumed ONLY by an Adapter, so the substrate cannot combine two.
+            # A merged multi-body fragment fails LOUDLY here rather than having one
+            # of its bodies silently dropped.
+            refuse {
+              code = codes.bodyCount;
+              blamed = party.caller;
+              witness = {
+                bodies = builtins.length selected;
+              };
+            }
+          else if unsatisfiedRequired != [ ] then
+            refuse {
+              code = codes.requiredImportUnsatisfied;
+              blamed = party.supplier;
+              witness = {
+                names = unsatisfiedRequired;
+                origins = builtins.map (n: fragment.signature.imports.${n}.origin) unsatisfiedRequired;
+              };
+            }
+          else if badPlacement != null then
+            badPlacement
+          else if unmatchedThunkBindings != [ ] then
+            # §2.3's check, restated per P2 (regate P2, applied at landing): a
+            # declared key naming nothing THIS ADAPTER WILL CONSULT — not merely
+            # naming no crossed import. `substratePlacedNames` is the
+            # (Formals, Substrate) subset `bindFormals`/`isThunkArg` ever reads;
+            # scoping to it (rather than to `nodeList` whole) is what keeps a
+            # declaration over a TargetInvoked-placed import from passing this
+            # check and then never being consulted — the exact vacuity 2b was
+            # rejected for, reachable here only by a mixed-channel Adapter no
+            # shipped instance is, but the Adapter type permits it.
+            refuse {
+              code = codes.thunkBindingsUnmatched;
+              blamed = party.adapterSelector;
+              witness = {
+                declared = declaredThunkBindings;
+                unmatched = unmatchedThunkBindings;
+                crossed = substratePlacedNames;
+              };
+            }
+          else
             andThen (linksetLib.mkLinkset linkset) (
               ls:
               andThen (linksetLib.cores.coherence {
@@ -1061,9 +1086,9 @@ let
                 crossings = nodeList;
                 inherit projection;
                 linkset = ls;
-              }) (_: assemble a fragment (builtins.map (r: r.value) placed))
+              }) (_: assemble a (fragment // { bodies = selected; }) (builtins.map (r: r.value) placed))
             )
-          )
+        )
       );
 
   # Contract checking is OPT-IN PER NAME: `Any` passes without forcing, so the
