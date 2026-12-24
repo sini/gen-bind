@@ -343,6 +343,8 @@ keyed = genBind.wrapIdentity { } "nixos" "host=igloo" result.module;
 
 Set `isAnon = true` to stamp only `_file` (via the vendored `setDefaultModuleLocation` convention helper) instead — useful for anonymous modules that shouldn't appear in `key`-based dedup.
 
+**Wrap a row gen-delivery delivered with `isAnon = true`.** Its `elementIds` entry can repeat within one node, for copies that differ, and an `occurrenceGraph` item key can repeat across nodes; a module `key` built from either drops content silently.
+
 ### Arg Stripping
 
 After wrapping, binding arg names must be removed from the module's advertised args. Otherwise `evalModules` probes `_module.args.<name>` for every advertised arg and crashes when the key doesn't exist.
