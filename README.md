@@ -849,12 +849,15 @@ invariant. A gate that skips a file is worse than no gate, because it reads as a
 
 ## Testing
 
-**392 tests across 22 suites** (`nix-unit --flake ./ci#tests` ⇒ `392/392 successful`, `a7c55d9`) —
-`arg-env`, `compose`, `contract`, `crossing-adapter`,
-`crossing-adapter-set`, `crossing-contract`, `crossing-delta`, `crossing-linkset`,
-`crossing-operations`, `crossing-populations`, `crossing-term`, `entry`,
-`evalmodules-equivalence`, `identity`, `integration`, `merge-strategy`, `provenance`, `purity`,
-`signature`, `strip`, `thunk`, `wrap`. Tests use nix-unit
+**629 tests across 36 suites** (`nix-unit --flake ./ci#tests` ⇒ `629/629 successful`) —
+`applicable`, `arg-env`, `compose`, `contract`, `counted-runs`, `crossing-adapter`,
+`crossing-adapter-set`, `crossing-asserted`, `crossing-binding-key`, `crossing-binding-origin`,
+`crossing-contract`, `crossing-delta`, `crossing-extent-peer`, `crossing-linkset`,
+`crossing-operations`, `crossing-populations`, `crossing-second-supplier`,
+`crossing-siblings-per-supply`, `crossing-term`, `crossing-writer-invariant`, `door-checks`,
+`entry`, `evalmodules-equivalence`, `functor-module`, `identity`, `integration`, `merge-strategy`,
+`merge-strategy-agreement`, `provenance`, `purity`, `refusal`, `repl`, `signature`, `strip`,
+`thunk`, `wrap`. Tests use nix-unit
 in `ci/` (which keeps a `nixpkgs` dependency for the test runner and the real `lib.evalModules`
 driven by the production-safety equivalence gate and the `arg-env` crossing suite):
 

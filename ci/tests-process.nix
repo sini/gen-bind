@@ -88,7 +88,7 @@
           [ "$((f64 - f16))" -gt 0 ] || die peer-read-slope "could not measure: the class costs nothing to build ($f16 / $f64)"
           [ "$s" -le 0 ] || die peer-read-slope "the peer read grows with the class: $s thunks from 16 to 64 nodes"
 
-          # A second `link` costs the same whatever the fragment already holds (den-hoag-qgb3i). The
+          # A second `link` allocates the same number of thunks whatever the fragment already holds (den-hoag-qgb3i). The
           # two arms share the declaration and the first link of n names, so the difference d is the
           # second link alone, and comparing d across n cancels its constant. Measured d = 213 at n = 10,
           # 100, 400 and 1000 on all three evaluators: slope 0. Re-planting the second-offer check as
