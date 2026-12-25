@@ -429,9 +429,9 @@ let
 
   nodeUnion = unionBy recordsDiffer;
 
-  # Two branches of one gate are ALTERNATIVES: `close` delivers one of them, so what they record and
-  # what they carry may differ. Only the declaration sites are still compared.
-  branchUnion = unionBy (_: _: false);
+  # Where only branches that were not selected fill a name, their nodes are compared by declaration site
+  # alone: what they record may differ, but one crossing written at two places has no one value to give.
+  siteUnion = unionBy (_: _: false);
 
   unionBy =
     recordsDiffer: na: nb:
@@ -649,28 +649,26 @@ let
         andThen (unionAlternative "ExportDecl" exportCompareFields g.signature.exports f.signature.exports)
           (
             exports:
-            andThen (branchUnion g.nodes f.nodes) (
-              nodes:
-              ok (
-                g
-                // {
-                  signature = {
-                    imports = g.signature.imports // f.signature.imports;
-                    inherit exports;
-                  };
-                  declared = {
-                    imports = declaredImports;
-                    inherit exports;
-                  };
-                  importIdentities = g.importIdentities // f.importIdentities;
-                  bodies = g.bodies ++ f.bodies;
-                  crossings = prelude.unique (g.crossings ++ f.crossings);
-                  inherit nodes;
-                  edges = {
-                    satisfiedBy = g.edges.satisfiedBy // f.edges.satisfiedBy;
-                  };
-                }
-              )
+            ok (
+              g
+              // {
+                signature = {
+                  imports = g.signature.imports // f.signature.imports;
+                  inherit exports;
+                };
+                declared = {
+                  imports = declaredImports;
+                  inherit exports;
+                };
+                importIdentities = g.importIdentities // f.importIdentities;
+                bodies = g.bodies ++ f.bodies;
+                crossings = prelude.unique (g.crossings ++ f.crossings);
+                # Alternatives are not compared: `byKey` keeps each branch apart and `close` selects.
+                nodes = g.nodes // f.nodes;
+                edges = {
+                  satisfiedBy = g.edges.satisfiedBy // f.edges.satisfiedBy;
+                };
+              }
             )
           )
       )
@@ -1117,8 +1115,6 @@ let
       # What the unit is delivered from, resolved as the bodies are (`resolveSet` has checked every key
       # read here): the SELECTED arm's nodes, met by the offers linked beside the gate. An offer that
       # conflicts with the selected arm is refused; one that conflicts only with another arm is not.
-      # The checks below still range over every crossing; where two arms hold one crossing, the selected
-      # arm's record is the one checked.
       deliveredFrom =
         set:
         if set.alternatives == [ ] then
@@ -1132,7 +1128,59 @@ let
         if fragment.alternatives == [ ] then ok fragment.nodes else deliveredFrom fragment;
       delivered = deliveredResult.value;
 
-      nodeList = builtins.map (id: delivered.${id} or fragment.nodes.${id}) fragment.crossings;
+      # Every declaration is checked, also where several arms declare one crossing: `elsewhere` holds every
+      # record written at another place than the one given. Records of ONE written declaration count as one,
+      # and the one given is checked; a record without a position is never shown to be the same. They are marked
+      # `checkedOnly`: checked, and never given, also where one's placement would bind it after the others.
+      # `selected` is true along the selected path only, so no other arm's select is read.
+      elsewhereIn =
+        selected: set:
+        [
+          (
+            if selected then builtins.removeAttrs set.ownNodes (builtins.attrNames delivered) else set.ownNodes
+          )
+        ]
+        ++ builtins.concatMap (
+          alt: builtins.concatMap (k: elsewhereIn (selected && k == alt.select.key) alt.byKey.${k}) alt.enum
+        ) set.alternatives;
+      elsewhere =
+        if fragment.alternatives == [ ] then
+          [ ]
+        else
+          builtins.map (n: n // { checkedOnly = true; }) (
+            builtins.concatLists (
+              builtins.attrValues (
+                builtins.zipAttrsWith (
+                  id: records:
+                  let
+                    given = delivered.${id} or fragment.nodes.${id};
+                  in
+                  if delivered ? ${id} || builtins.length records > 1 then
+                    builtins.filter (n: n.site == null || n.site != given.site || n.origin != given.origin) records
+                  else
+                    [ ]
+                ) (elsewhereIn true fragment)
+              )
+            )
+          );
+      nodeList =
+        builtins.map (id: delivered.${id} or fragment.nodes.${id}) fragment.crossings ++ elsewhere;
+
+      # A name that neither the selected arm nor a link fills comes from the other arms. Where they write
+      # one crossing at two places, the order of `enum` would decide the value, so it is refused.
+      undecided =
+        let
+          filled = namesOf delivered;
+        in
+        firstRefusal (
+          builtins.map (
+            n:
+            if filled ? ${n.name} then
+              ok n
+            else
+              siteUnion { ${n.id} = fragment.nodes.${n.id}; } { ${n.id} = n; }
+          ) elsewhere
+        );
 
       unsatisfiedRequired = builtins.filter (
         n: fragment.signature.imports.${n}.required && !(fragment.edges.satisfiedBy ? ${n})
@@ -1227,6 +1275,8 @@ let
             }
           else if isRefusal deliveredResult then
             deliveredResult
+          else if undecided != null then
+            undecided
           else if unsatisfiedRequired != [ ] then
             refuse {
               code = codes.requiredImportUnsatisfied;
@@ -1289,7 +1339,7 @@ let
   assemble =
     a: fragment: delivered: nodes:
     let
-      # Every crossing is checked. A name the selected arms or a link outside the gate hold reaches the
+      # Every record is checked. A name the selected arms or a link outside the gate hold reaches the
       # body from there, any other name from the union of the branches.
       onlyDelivered =
         let
@@ -1299,7 +1349,13 @@ let
         if fragment.alternatives == [ ] then
           results: results
         else
-          builtins.filter (r: delivered ? ${(nodeOf r).id} || !(filled ? ${(nodeOf r).name}));
+          builtins.filter (
+            r:
+            let
+              n = nodeOf r;
+            in
+            !(n ? checkedOnly) && (delivered ? ${n.id} || !(filled ? ${n.name}))
+          );
       byPlacement = ch: t: builtins.filter (n: n.placement.channel == ch && n.placement.time == t) nodes;
 
       substrateNodes = byPlacement adapterLib.channel.formals adapterLib.time.substrate;

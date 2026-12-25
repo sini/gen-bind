@@ -2,7 +2,7 @@
 # crossing identity, so user=alice and user=bob crossing one target are two crossings. Where two
 # operands hold one crossing id, the pair is the same binding iff it was declared at the same
 # site, the supplier's `origin` plus the source position of the binding's attribute; a pair
-# declared apart is refused by name at MERGE (and at a gate's branch union), never dropped. Both
+# declared apart is refused by name at MERGE, never dropped; a gate's branches are alternatives. Both
 # per-binding maps are total at registration, and a value identity is a minted node, never a bare
 # name. A pair whose sites are both null cannot show it was declared once and refuses too (K1, arm
 # (b)). Spec: specs/2026-10-02-gen-bind-relata-identity-origin-merge-spec.md (den-ag-design) §3a.
@@ -178,6 +178,32 @@ let
   linkedBody = linkGate (offer (open "body") { });
   linkedFloor = linkGate (offer (marked x.mark.floor "floor") { });
   linkedBob = linkGate bobPlain;
+  # The owner `who`, written in `file`; `built` has no source position.
+  owner =
+    file: who:
+    (x.registerSupply {
+      bindings.user = open who;
+      proposals = { };
+      origins.user = file;
+      valueIdentities.user = entity who;
+    }).value;
+  written = file: who: linkGate (owner file who);
+  positionless = linkGate built;
+  built =
+    (x.registerSupply {
+      bindings = builtins.mapAttrs (_: open) { user = "alice"; };
+      proposals = { };
+      origins.user = "users.nix";
+      valueIdentities.user = entity "alice";
+    }).value;
+  linkedElsewhere =
+    linkGate
+      (x.registerSupply {
+        bindings.user = open "elsewhere";
+        proposals = { };
+        origins.user = "users/alice-too.nix";
+        valueIdentities.user = entity "alice";
+      }).value;
   bobPlain =
     (x.registerSupply {
       bindings.user = open "bob";
@@ -269,24 +295,121 @@ in
     };
   };
 
-  # A gate's branches may differ in what they record, but one crossing written at two places is refused.
-  flake.tests.crossing-binding-origin.test-gate-branches-declared-apart-refuse-by-name = {
-    expr = outcome (
-      x.gate {
-        enum = [
-          "a"
-          "b"
-        ];
-        select = x.selectTerm.literal "a";
-        branches = {
-          a = link "igloo" aliceHere;
-          b = link "igloo" aliceElsewhere;
-        };
-      }
-    );
-    expected = {
-      refused = "crossing-origin-conflict";
+  # A gate's branches are alternatives and are not compared: `laptop` (a) and `server` (b) each write the
+  # owner in their own file, and the selected one's is given, whether the two agree or not.
+  flake.tests.crossing-binding-origin.test-gate-branches-declared-apart-give-the-selected = {
+    expr = {
+      agree = map (
+        k: closed (gateOn k (written "laptop.nix" "alice") (written "server.nix" "alice"))
+      ) both;
+      whichFile = map (k: closed (gateOn k linkedA linkedElsewhere)) both;
+      positionless = map (k: closed (gateOn k positionless positionless)) both;
     };
+    expected = {
+      agree = [
+        { user = "alice"; }
+        { user = "alice"; }
+      ];
+      whichFile = [
+        { user = "a"; }
+        { user = "elsewhere"; }
+      ];
+      positionless = [
+        { user = "alice"; }
+        { user = "alice"; }
+      ];
+    };
+  };
+
+  # `laptop` writes the owner, `server` leaves it open, and a second file is linked beside the gate. Where
+  # `laptop` alone refuses the second file, the gate with `laptop` selected refuses it at `close`, by the
+  # same name; for `server` the second file fills the name.
+  flake.tests.crossing-binding-origin.test-second-file-beside-a-half-open-gate-is-refused-for-the-filled-branch = {
+    expr =
+      let
+        laptop = written "laptop.nix" "alice";
+        second = file: who: {
+          alone = outcome (x.link "igloo" (owner file who) laptop);
+          linked = x.isOk (x.link "igloo" (owner file who) (gateOn "a" laptop gateDeclared).value);
+          closed = map (
+            k: closed (x.link "igloo" (owner file who) (gateOn k laptop gateDeclared).value)
+          ) both;
+        };
+      in
+      {
+        sameOwner = second "second.nix" "alice";
+        otherOwner = second "second.nix" "bob";
+      };
+    expected = {
+      sameOwner = {
+        alone.refused = "crossing-origin-conflict";
+        linked = true;
+        closed = [
+          "crossing-origin-conflict"
+          { user = "alice"; }
+        ];
+      };
+      otherOwner = {
+        alone.refused = "import-already-filled";
+        linked = true;
+        closed = [
+          "import-already-filled"
+          { user = "bob"; }
+        ];
+      };
+    };
+  };
+
+  # Two offers for ONE result are still refused: in a `merge`, also inside one branch or with a gate; in a
+  # second `link`, also beside a gate; and branches that declare the import itself differently.
+  flake.tests.crossing-binding-origin.test-genuine-conflicts-are-refused-although-branches-are-not-compared = {
+    expr =
+      let
+        laptop = written "laptop.nix" "alice";
+        server = written "server.nix" "alice";
+        bothLaptop = gateOn "a" laptop laptop;
+        twice = map (value: linkGate (offer (open value) { })) [
+          "one"
+          "two"
+        ];
+        floor = linkGate (offer (marked x.mark.floor "one") { });
+      in
+      {
+        mergeTwoFiles = map outcome [
+          (x.merge laptop server)
+          (x.merge server laptop)
+        ];
+        mergeOtherMark = outcome (x.merge (fst twice) floor);
+        mergePositionless = outcome (x.merge positionless positionless);
+        linkSecondFile = outcome (x.link "igloo" (owner "server.nix" "alice") laptop);
+        linkSecondValue = outcome (x.link "igloo" (owner "server.nix" "bob") laptop);
+        mergeWithAGate = outcome (x.merge bothLaptop.value server);
+        besideAFilledGate = closed (x.link "igloo" (owner "server.nix" "alice") bothLaptop.value);
+        otherImport = outcome (gateOn "a" gateDeclared (gateDecl (c.prop "isString")));
+      };
+    expected =
+      let
+        apart = {
+          refused = "crossing-origin-conflict";
+        };
+      in
+      {
+        mergeTwoFiles = [
+          apart
+          apart
+        ];
+        mergeOtherMark = apart;
+        mergePositionless = apart;
+        linkSecondFile = apart;
+        linkSecondValue = {
+          refused = "import-already-filled";
+        };
+        mergeWithAGate = apart;
+        besideAFilledGate = "crossing-origin-conflict";
+        otherImport = {
+          refused = "merge-incompatibility";
+        };
+      };
   };
 
   # Origins and value identities are total: absent and null are refused at registration.
@@ -753,7 +876,7 @@ in
     }) 4;
   };
 
-  # Where two branches hold one crossing, the selected branch's record is the one checked; another
+  # Where two branches hold one written declaration, the selected branch's record is the one checked; another
   # crossing of an unselected branch is checked too.
   flake.tests.crossing-binding-origin.test-gate-checks-the-selected-record-of-a-shared-crossing = {
     expr =
@@ -782,6 +905,218 @@ in
         "contract-violated"
       ];
     };
+  };
+
+  # Each declaration is checked, whichever branch is selected: also where two files declare ONE crossing.
+  flake.tests.crossing-binding-origin.test-gate-checks-every-declaration-of-a-shared-crossing = {
+    expr =
+      let
+        text = r: (x.link "igloo" r (gateDecl (c.prop "isString"))).value;
+        a = text (offer (open "a") { });
+        number = text (apart (open 5));
+        plain = r: (x.link "igloo" r gateDeclared).value;
+        wrapped = plain (apart (wrappedB "peer" (_: "x")));
+        reads = plain (apart (f.termedB (x.term.readFrom "iceberg" [ "x" ])));
+        # alice, as `offer` gives her, declared in another file
+        apart =
+          user:
+          (x.registerSupply {
+            bindings = { inherit user; };
+            proposals = { };
+            origins.user = "users/apart.nix";
+            valueIdentities.user = entity "alice";
+          }).value;
+        each = p: q: map (k: closed (gateOn k p q)) both;
+        third =
+          p: q:
+          closed (
+            x.gate {
+              enum = [
+                "none"
+                "a"
+                "b"
+              ];
+              select = x.selectTerm.literal "none";
+              branches = {
+                none = (x.declare (sig { }) { }).value;
+                a = p;
+                b = q;
+              };
+            }
+          );
+      in
+      {
+        contract = each a number;
+        placement = each linkedA wrapped;
+        coherence = each linkedA reads;
+        neitherSelected = [
+          (third a number)
+          (third number a)
+        ];
+        nested = closed (gateOn "a" a (gateOn "a" a number).value);
+        # the select of a gate in a branch that is not selected is not read
+        unreadSelect = closed (
+          gateOn "a" a
+            (x.gate {
+              enum = both;
+              select = x.selectTerm.readOption [ "o" ];
+              branches = {
+                inherit a;
+                b = a;
+              };
+            }).value
+        );
+        anotherCrossing = each a (
+          text
+            (x.registerSupply {
+              bindings.user = open 5;
+              proposals = { };
+              origins.user = "users/bob.nix";
+              valueIdentities.user = entity "bob";
+            }).value
+        );
+        good = each a (text (apart (open "b")));
+      };
+    expected =
+      let
+        twice = code: [
+          code
+          code
+        ];
+      in
+      {
+        contract = twice "contract-violated";
+        placement = twice "substrate-placement-inexact-demand";
+        coherence = twice "linkset-incoherent";
+        neitherSelected = twice "crossing-origin-conflict";
+        nested = "contract-violated";
+        unreadSelect = {
+          user = "a";
+        };
+        anotherCrossing = twice "contract-violated";
+        good = [
+          { user = "a"; }
+          { user = "b"; }
+        ];
+      };
+  };
+
+  # `server` (b) holds the owner as a binding made at the target, which is bound after the others. It is
+  # checked and not given: the selected branch's value, or that of a link beside the gate, stays.
+  flake.tests.crossing-binding-origin.test-gate-gives-no-other-branch-value-bound-at-the-target = {
+    expr =
+      let
+        late = linkGate (
+          (x.registerSupply {
+            bindings.user = wrappedB "igloo" (_: "server");
+            proposals = { };
+            origins.user = "server.nix";
+            valueIdentities.user = entity "alice";
+          }).value
+        );
+        laptop = offer (open "laptop") { };
+        # the body as the target gets it: values bound at `close`, then those bound at the target
+        given =
+          g:
+          let
+            unit = x.close "igloo" { } { members = [ ]; } (
+              f.adapter
+              // {
+                bindFormals = vals: body: body // { bound = body.bound or { } // vals; };
+              }
+            ) g;
+            inherit (unit.value) body;
+          in
+          if x.isOk unit then
+            (if body ? wrapFnOf then body.wrapFnOf { } else body).bound
+          else
+            unit.refusal.code;
+      in
+      {
+        held = map (k: given (gateOn k (linkGate laptop) late).value) both;
+        beside = given (x.link "igloo" laptop (gateOn "a" gateDeclared late).value).value;
+      };
+    expected = {
+      held = [
+        { user = "laptop"; }
+        { user = "server"; }
+      ];
+      beside = {
+        user = "laptop";
+      };
+    };
+  };
+
+  # Neither the selected branch nor a link fills the name, and two other branches write it in two files: no
+  # one value to give, so it is refused in either order. Once the selected branch or a link fills it, or
+  # one of the two is selected, it is given.
+  flake.tests.crossing-binding-origin.test-two-other-branches-declared-apart-refuse-an-open-name = {
+    expr =
+      let
+        three =
+          key: laptop: enum: p: q:
+          x.gate {
+            inherit enum;
+            select = x.selectTerm.literal key;
+            branches = {
+              inherit laptop;
+              server = p;
+              kiosk = q;
+            };
+          };
+        orders = [
+          [
+            "laptop"
+            "server"
+            "kiosk"
+          ]
+          [
+            "kiosk"
+            "server"
+            "laptop"
+          ]
+        ];
+        server = written "server.nix" "alice";
+        kiosk = written "kiosk.nix" "alice";
+        each =
+          key: laptop: p: q:
+          map (enum: closed (three key laptop enum p q)) orders;
+      in
+      {
+        leftOpen = each "laptop" gateDeclared server kiosk;
+        notDeclared = each "laptop" (x.declare (sig { }) { }).value server kiosk;
+        noPosition = each "laptop" gateDeclared positionless positionless;
+        nested = closed (gateOn "a" gateDeclared (gateOn "a" server kiosk).value);
+        filled = each "laptop" (written "laptop.nix" "bob") server kiosk;
+        besideTheGate = map (
+          enum:
+          closed (
+            x.link "igloo" (owner "second.nix" "bob") (three "laptop" gateDeclared enum server kiosk).value
+          )
+        ) orders;
+        selected = each "server" gateDeclared server kiosk;
+        oneFile = each "laptop" gateDeclared server server;
+      };
+    expected =
+      let
+        twice = value: [
+          value
+          value
+        ];
+        refused = twice "crossing-origin-conflict";
+        bob = twice { user = "bob"; };
+        alice = twice { user = "alice"; };
+      in
+      {
+        leftOpen = refused;
+        notDeclared = refused;
+        noPosition = refused;
+        nested = "crossing-origin-conflict";
+        filled = bob;
+        besideTheGate = bob;
+        selected = alice;
+        oneFile = alice;
+      };
   };
 
   # Controls: one source in both branches, the same source linked again after the gate, a branch that
