@@ -31,8 +31,9 @@
 # binding relatum is the binding's KEY together with its VALUE's node identity, so
 # the body enters no mint, and bindings under distinct keys or values never share a
 # crossing. Two bindings under one crossing id meet only at content merge, where
-# `merge` and a gate's branch union collapse them iff declared at one site and
-# otherwise refuse by name (ADR-0034's declared-key rider, amended 2026-09-30;
+# `merge` and `link` collapse them iff declared at one site and recorded alike,
+# and otherwise refuse by name; a gate keeps its branches apart (ADR-0034's
+# declared-key rider, amended 2026-09-30;
 # specs/2026-10-02-gen-bind-relata-identity-origin-merge-spec.md §2.3).
 {
   prelude,
@@ -354,6 +355,7 @@ let
         bodies = [ body ];
         crossings = [ ];
         nodes = { };
+        ownNodes = { };
         edges = {
           satisfiedBy = satisfiedByEdges s;
         };
@@ -377,7 +379,13 @@ let
   # so it refuses too, as two null origins would: its price is that a positionless supply reached
   # twice refuses.
   #
-  # ★ ENUMERATED ARGUED EXCEPTION (ADR-0025 item 1; owner-ruled 2026-10-05): ONE
+  # One site can still be evaluated twice with something else changed. A pair that differs in anything
+  # else the crossing records (`recordedFields`: constructor, producer, mark, exactness, demanded
+  # targets) is two sources offered under one identity: uniting it would keep one and forget the other,
+  # so it is refused too, naming the fields and both records. Read only for a crossing both operands
+  # hold; the body is never read.
+  #
+  # ★ ENUMERATED ARGUED EXCEPTION, THE BODY ONLY (ADR-0025 item 1; owner-ruled 2026-10-05): ONE
   # site evaluated twice — a factory called with two bodies under one origin — shows every
   # non-content witness an honest diamond shows, so it collapses and the right operand's body
   # survives: one body drops silently, and which one depends on merge order. Only a content
@@ -386,8 +394,47 @@ let
   # order-dependent survivor. THE CALLER'S CONTRACT: give each occurrence its own origin; nothing
   # here can enforce it. RETIRES when callers can supply a per-occurrence origin (the declaration
   # key): then this case refuses or separates.
-  nodeUnion =
-    na: nb:
+  recordOf = n: {
+    constructor = n.record.__binding;
+    producer = bindingLib.producerOf n.record;
+    inherit (n.record) mark;
+    exactness = n.deltaExact;
+    targets = targetsOf n;
+  };
+  recordedFields = [
+    "constructor"
+    "producer"
+    "mark"
+    "exactness"
+    "targets"
+  ];
+  targetsOf = n: deltaLib.demands n.registration.projection n.name;
+  # A producer and a demanded target are target ids, scalars. Evaluators disagree on whether a
+  # function, or a set or list holding one, equals itself, so an id of those kinds is never shown to be
+  # the same.
+  isScalar = v: !(builtins.isFunction v || builtins.isAttrs v || builtins.isList v);
+  sameId = a: b: a == b && isScalar a;
+  # The demand set's list order comes from the walk over the term, so it is compared as a set.
+  sameSet =
+    a: b:
+    builtins.all isScalar a
+    && (a == b || (builtins.all (t: prelude.elem t b) a && builtins.all (t: prelude.elem t a) b));
+  recordsDiffer =
+    a: b:
+    a.record.__binding != b.record.__binding
+    || a.record.mark != b.record.mark
+    || a.deltaExact != b.deltaExact
+    || !(sameId (bindingLib.producerOf a.record) (bindingLib.producerOf b.record))
+    || !(sameSet (targetsOf a) (targetsOf b));
+
+  nodeUnion = unionBy recordsDiffer;
+
+  # Two branches of one gate are ALTERNATIVES: `close` delivers one of them, so what they record and
+  # what they carry may differ. Only the declaration sites are still compared.
+  branchUnion = unionBy (_: _: false);
+
+  unionBy =
+    recordsDiffer: na: nb:
     let
       conflicts = builtins.filter (
         i:
@@ -396,6 +443,7 @@ let
           na.${i}.origin != nb.${i}.origin
           || na.${i}.site != nb.${i}.site
           || (na.${i}.site == null && nb.${i}.site == null)
+          || recordsDiffer na.${i} nb.${i}
         )
       ) (builtins.attrNames (builtins.intersectAttrs na nb));
     in
@@ -403,21 +451,73 @@ let
       refuse {
         code = codes.crossingOriginConflict;
         blamed = party.declarers;
-        witness = builtins.map (i: {
-          crossing = i;
-          name = nb.${i}.name;
-          origins = [
-            na.${i}.origin
-            nb.${i}.origin
-          ];
-          sites = [
-            na.${i}.site
-            nb.${i}.site
-          ];
-        }) conflicts;
+        witness = builtins.map (
+          i:
+          let
+            a = na.${i};
+            b = nb.${i};
+            records = [
+              (recordOf a)
+              (recordOf b)
+            ];
+          in
+          {
+            crossing = i;
+            inherit (b) name;
+            origins = [
+              a.origin
+              b.origin
+            ];
+            sites = [
+              a.site
+              b.site
+            ];
+            inherit records;
+            differs =
+              builtins.filter (f: a.${f} != b.${f}) [
+                "origin"
+                "site"
+              ]
+              ++ builtins.filter (
+                f:
+                let
+                  l = (builtins.head records).${f};
+                  r = (builtins.elemAt records 1).${f};
+                in
+                if f == "targets" then
+                  !(sameSet l r)
+                else if f == "producer" then
+                  !(sameId l r)
+                else
+                  l != r
+              ) recordedFields;
+          }
+        ) conflicts;
       }
     else
       ok (na // nb);
+
+  # Every node set a fragment may still deliver from: its own, and each gate branch's, nested ones too.
+  heldNodes =
+    f:
+    [ f.ownNodes ]
+    ++ builtins.concatMap (
+      alt: builtins.concatMap heldNodes (builtins.attrValues alt.byKey)
+    ) f.alternatives;
+
+  # `nodes` keeps one branch's node where a gate's branches share a crossing, so a gated fragment is
+  # compared through every set it holds; a conflict with any branch is refused.
+  fragmentUnion =
+    fa: fb:
+    if fa.alternatives == [ ] && fb.alternatives == [ ] then
+      nodeUnion fa.nodes fb.nodes
+    else
+      let
+        bad = firstRefusal (
+          builtins.concatMap (a: builtins.map (nodeUnion a) (heldNodes fb)) (heldNodes fa)
+        );
+      in
+      if bad != null then bad else ok (fa.nodes // fb.nodes);
 
   merge =
     fa: fb:
@@ -470,7 +570,7 @@ let
     else if overlap != [ ] then
       declarerRefusal codes.importExportOverlap { names = overlap; }
     else
-      andThen (nodeUnion fa.nodes fb.nodes) (
+      andThen (fragmentUnion fa fb) (
         nodes:
         ok (mkFragment {
           signature = mergedSig;
@@ -482,6 +582,7 @@ let
           bodies = fa.bodies ++ fb.bodies;
           crossings = prelude.unique (fa.crossings ++ fb.crossings);
           inherit nodes;
+          ownNodes = fa.ownNodes // fb.ownNodes;
           edges = {
             satisfiedBy = fa.edges.satisfiedBy // fb.edges.satisfiedBy;
           };
@@ -548,7 +649,7 @@ let
         andThen (unionAlternative "ExportDecl" exportCompareFields g.signature.exports f.signature.exports)
           (
             exports:
-            andThen (nodeUnion g.nodes f.nodes) (
+            andThen (branchUnion g.nodes f.nodes) (
               nodes:
               ok (
                 g
@@ -619,15 +720,17 @@ let
           mkFragment (
             merged
             // {
-              # The union above is the INTERFACE; the bodies stay KEYED, one
-              # alternative holding each branch's own bodies and alternatives,
-              # so `close` can apply the one-body rule to the selected arm.
-              # A gated fragment carries no unselected body of its own.
+              # The union above is the INTERFACE; the bodies and the nodes stay
+              # KEYED, one alternative holding each branch's own bodies, nodes and
+              # alternatives, so `close` can apply the one-body rule to the
+              # selected arm and bind that arm's values.
+              # A gated fragment carries no unselected body or node of its own.
               bodies = [ ];
+              ownNodes = { };
               alternatives = [
                 {
                   inherit (g) enum select;
-                  byKey = builtins.mapAttrs (_: b: { inherit (b) bodies alternatives; }) g.branches;
+                  byKey = builtins.mapAttrs (_: b: { inherit (b) bodies ownNodes alternatives; }) g.branches;
                 }
               ];
             }
@@ -652,6 +755,87 @@ let
         token = fragment.token or null;
       };
     };
+
+  # ── a second offer ───────────────────────────────────────────────────────────
+  # `offers` are nodes whose names `heldAs` already fills with another value.
+  secondOffers =
+    declared: heldAs: offers:
+    let
+      policyOf = n: declared.imports.${n.name}.merge;
+      underOne = builtins.filter (n: policyOf n == "one") offers;
+      witness =
+        remedy:
+        builtins.map (
+          n:
+          let
+            inherit (n.registration.supply) bindings;
+            both = heldAs n.name ++ [ n ];
+          in
+          {
+            inherit (n) name;
+            inherit remedy;
+            policy = policyOf n;
+            readBy = builtins.filter (m: prelude.elem n.name (deltaLib.outEdges bindings.${m})) (
+              builtins.attrNames bindings
+            );
+            origins = builtins.map (h: h.origin) both;
+            sites = builtins.map (h: h.site) both;
+            targets = builtins.map (h: h.target) both;
+          }
+        );
+    in
+    if underOne != [ ] then
+      refuse {
+        code = codes.importAlreadyFilled;
+        blamed = party.supplier;
+        witness = witness "this import takes one supplier and already has one; drop one offer, or, if the binding is a private helper of its own supply (see `readBy`), rename the helper" underOne;
+      }
+    else
+      refuse {
+        code = codes.mergePolicyNotBuilt;
+        blamed = party.nobody;
+        witness = witness "this import's merge policy is not built yet, so it takes one supplier; drop one offer, or, if the binding is a private helper of its own supply (see `readBy`), rename the helper" offers;
+      };
+
+  withRemedy =
+    r:
+    if !(isRefusal r) then
+      r
+    else
+      refuse {
+        inherit (r.refusal) code blamed;
+        witness = builtins.map (
+          w:
+          w
+          // {
+            remedy =
+              if builtins.all (s: s == null) w.sites then
+                "a binding set built with `mapAttrs` has no source position, so a repeat cannot be told from a second declaration; link the supply once"
+              else if builtins.all (f: prelude.elem f recordedFields) w.differs then
+                "one declaration was offered twice with a different ${builtins.concatStringsSep ", " w.differs}; link one of the two, or give each its own origin and value identity"
+              else
+                "the import is already filled by the same value declared elsewhere; link one of the two";
+          }
+        ) r.refusal.witness;
+      };
+
+  # The import names a node set fills.
+  namesOf = nodes: builtins.groupBy (n: n.name) (builtins.attrValues nodes);
+
+  # What a set holds once `offered` is linked to it: the same declaration again changes nothing, a
+  # name it leaves open is filled, and a different offer for a filled name is refused.
+  offersMeet =
+    declared: held: offered:
+    let
+      filled = namesOf held;
+      different = builtins.filter (n: filled ? ${n.name} && !(held ? ${n.id})) (
+        builtins.attrValues offered
+      );
+    in
+    if different != [ ] then
+      secondOffers declared (name: filled.${name}) different
+    else
+      withRemedy (andThen (nodeUnion held offered) (_: ok (offered // held)));
 
   # ── link ─────────────────────────────────────────────────────────────────────
   # `link` takes the CONSUMING TARGET because the congruence predicate is
@@ -690,7 +874,14 @@ let
         n: (fragment.signature.imports.${n} or null) != null && fragment.signature.imports.${n}.sealed
       ) (builtins.attrNames (supply.proposals or { }));
 
-      satisfied = builtins.filter (n: bindings ? ${n}) (builtins.attrNames fragment.signature.imports);
+      # Beside a gate an offer is recorded for every declared import: whether a name is filled already
+      # depends on the branch selected, so `close` decides the offer against that branch. Only offers
+      # made outside the gate meet each other here.
+      gated = fragment.alternatives != [ ];
+
+      satisfied = builtins.filter (n: bindings ? ${n}) (
+        builtins.attrNames (if gated then fragment.declared.imports else fragment.signature.imports)
+      );
 
       missingProjection = builtins.filter (n: !(projection ? ${n})) satisfied;
 
@@ -751,7 +942,7 @@ let
       # first link pays nothing per binding; testing `nodes`, not `crossings`, leaves the
       # deduplicated crossing list unforced.
       again =
-        if fragment.nodes == { } then
+        if gated || fragment.nodes == { } then
           [ ]
         else
           builtins.map nodeFor (
@@ -763,36 +954,13 @@ let
           );
       badAgain = firstRefusal again;
       differentOffers = builtins.filter (r: !(fragment.nodes ? ${r.value.id})) again;
-      policyOf = r: fragment.declared.imports.${r.value.name}.merge;
-      underOne = builtins.filter (r: policyOf r == "one") differentOffers;
-      refuseOffers =
-        code: blamed: remedy: offers:
-        refuse {
-          inherit code blamed;
-          witness = builtins.map (
-            r:
-            let
-              held = builtins.filter (n: n.name == r.value.name) (builtins.attrValues fragment.nodes);
-              both = held ++ [ r.value ];
-            in
-            {
-              inherit (r.value) name;
-              inherit remedy;
-              policy = policyOf r;
-              readBy = builtins.filter (m: prelude.elem r.value.name (deltaLib.outEdges bindings.${m})) names;
-              origins = builtins.map (n: n.origin) both;
-              sites = builtins.map (n: n.site) both;
-              targets = builtins.map (n: n.target) both;
-            }
-          ) offers;
-        };
       heldAgain = builtins.listToAttrs (
         builtins.map (r: {
           name = r.value.id;
           inherit (r) value;
         }) again
       );
-      repeated = nodeUnion fragment.nodes heldAgain;
+      repeated = withRemedy (nodeUnion fragment.nodes heldAgain);
     in
     if !(tokenValid fragment) then
       tokenRefusal fragment
@@ -836,46 +1004,37 @@ let
       badNode
     else if badAgain != null then
       badAgain
-    else if underOne != [ ] then
-      refuseOffers codes.importAlreadyFilled party.supplier
-        "this import takes one supplier and already has one; drop one offer, or, if the binding is a private helper of its own supply (see `readBy`), rename the helper"
-        underOne
     else if differentOffers != [ ] then
-      refuseOffers codes.mergePolicyNotBuilt party.nobody
-        "this import's merge policy is not built yet, so it takes one supplier; drop one offer, or, if the binding is a private helper of its own supply (see `readBy`), rename the helper"
-        differentOffers
+      secondOffers fragment.declared (
+        name: builtins.filter (n: n.name == name) (builtins.attrValues fragment.nodes)
+      ) (builtins.map (r: r.value) differentOffers)
     else if again != [ ] && isRefusal repeated then
-      refuse {
-        inherit (repeated.refusal) code blamed;
-        witness = builtins.map (
-          w:
-          w
-          // {
-            remedy =
-              if builtins.all (s: s == null) w.sites then
-                "a binding set built with `mapAttrs` has no source position, so a repeat cannot be told from a second declaration; link the supply once"
-              else
-                "the import is already filled by the same value declared elsewhere; link one of the two";
-          }
-        ) repeated.refusal.witness;
-      }
+      repeated
     else
-      andThen (nodeUnion fragment.nodes nodes) (
-        united:
-        ok (
-          mkFragment (
-            fragment
-            // {
-              signature = {
-                inherit (fragment.signature) exports;
-                imports = builtins.removeAttrs fragment.signature.imports satisfied;
-              };
-              crossings = prelude.unique (fragment.crossings ++ builtins.attrNames nodes);
-              nodes = united;
-            }
-          )
+      andThen
+        (
+          if gated then
+            offersMeet fragment.declared fragment.ownNodes nodes
+          else
+            nodeUnion fragment.nodes nodes
         )
-      );
+        (
+          ownNodes:
+          ok (
+            mkFragment (
+              fragment
+              // {
+                signature = {
+                  inherit (fragment.signature) exports;
+                  imports = builtins.removeAttrs fragment.signature.imports satisfied;
+                };
+                crossings = prelude.unique (fragment.crossings ++ builtins.attrNames nodes);
+                nodes = if gated then ownNodes // fragment.nodes else ownNodes;
+                inherit ownNodes;
+              }
+            )
+          )
+        );
 
   # ── value obtainability ──────────────────────────────────────────────────────
   # TAKEN-DEFAULT (refusal row + the gap it names). The check runs SUBSTRATE-SIDE
@@ -955,7 +1114,25 @@ let
   close =
     targetId: projection: linkset: adapter: fragment:
     let
-      nodeList = builtins.map (id: fragment.nodes.${id}) fragment.crossings;
+      # What the unit is delivered from, resolved as the bodies are (`resolveSet` has checked every key
+      # read here): the SELECTED arm's nodes, met by the offers linked beside the gate. An offer that
+      # conflicts with the selected arm is refused; one that conflicts only with another arm is not.
+      # The checks below still range over every crossing; where two arms hold one crossing, the selected
+      # arm's record is the one checked.
+      deliveredFrom =
+        set:
+        if set.alternatives == [ ] then
+          ok set.ownNodes
+        else
+          andThen (prelude.foldl' (
+            acc: alt:
+            andThen acc (held: andThen (deliveredFrom alt.byKey.${alt.select.key}) (arm: ok (held // arm)))
+          ) (ok { }) set.alternatives) (held: offersMeet fragment.declared held set.ownNodes);
+      deliveredResult =
+        if fragment.alternatives == [ ] then ok fragment.nodes else deliveredFrom fragment;
+      delivered = deliveredResult.value;
+
+      nodeList = builtins.map (id: delivered.${id} or fragment.nodes.${id}) fragment.crossings;
 
       unsatisfiedRequired = builtins.filter (
         n: fragment.signature.imports.${n}.required && !(fragment.edges.satisfiedBy ? ${n})
@@ -1048,6 +1225,8 @@ let
                 bodies = builtins.length selected;
               };
             }
+          else if isRefusal deliveredResult then
+            deliveredResult
           else if unsatisfiedRequired != [ ] then
             refuse {
               code = codes.requiredImportUnsatisfied;
@@ -1086,7 +1265,7 @@ let
                 crossings = nodeList;
                 inherit projection;
                 linkset = ls;
-              }) (_: assemble a (fragment // { bodies = selected; }) (builtins.map (r: r.value) placed))
+              }) (_: assemble a (fragment // { bodies = selected; }) delivered (builtins.map (r: r.value) placed))
             )
         )
       );
@@ -1108,8 +1287,19 @@ let
       andThen v (value: a.interpret decl.contract value);
 
   assemble =
-    a: fragment: nodes:
+    a: fragment: delivered: nodes:
     let
+      # Every crossing is checked. A name the selected arms or a link outside the gate hold reaches the
+      # body from there, any other name from the union of the branches.
+      onlyDelivered =
+        let
+          filled = namesOf delivered;
+        in
+        nodeOf:
+        if fragment.alternatives == [ ] then
+          results: results
+        else
+          builtins.filter (r: delivered ? ${(nodeOf r).id} || !(filled ? ${(nodeOf r).name}));
       byPlacement = ch: t: builtins.filter (n: n.placement.channel == ch && n.placement.time == t) nodes;
 
       substrateNodes = byPlacement adapterLib.channel.formals adapterLib.time.substrate;
@@ -1120,7 +1310,7 @@ let
         ns:
         let
           results = builtins.map (n: {
-            name = n.name;
+            node = n;
             value = checkedValue a fragment n;
           }) ns;
           bad = firstRefusal (builtins.map (r: r.value) results);
@@ -1131,9 +1321,9 @@ let
           ok (
             builtins.listToAttrs (
               builtins.map (r: {
-                inherit (r) name;
+                inherit (r.node) name;
                 value = r.value.value;
-              }) results
+              }) (onlyDelivered (r: r.node) results)
             )
           );
 
@@ -1222,7 +1412,7 @@ let
                       builtins.map (n: {
                         name = n.name;
                         value = invokedValue targetArgs n;
-                      }) invokedNodes
+                      }) (onlyDelivered (n: n) invokedNodes)
                     )) body1
                   );
               subUnits = if argEnvNodes == [ ] then [ ] else [ (a.bindArgEnv argEnvValues) ];

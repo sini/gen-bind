@@ -114,6 +114,96 @@ let
       )
     else
       { refused = m.refusal.code; };
+  # ONE written `user` offered with any binding, beside any siblings: every offer shares its identity,
+  # origin and position, so a pair differs only in what its binding records and in its body.
+  offer =
+    user: siblings:
+    (x.registerSupply {
+      bindings = siblings // {
+        inherit user;
+      };
+      proposals = { };
+      origins = builtins.mapAttrs (_: _: "users.nix") siblings // {
+        user = "users.nix";
+      };
+      valueIdentities = builtins.mapAttrs (n: _: entity n) siblings // {
+        user = entity "alice";
+      };
+    }).value;
+  marked = mark: value: x.binding.plain { inherit mark value; };
+  open = marked x.mark.open;
+  reads = target: f.termedB (x.term.readFrom target [ "x" ]);
+  readsSibling = f.termedB (x.term.readCtx "h" [ ]);
+  # The outcome of a merge in both orders, and what each order's refusal says differs.
+  differing =
+    p: q:
+    map
+      (
+        m:
+        if x.isOk m then
+          "one node"
+        else
+          {
+            inherit (m.refusal) code;
+            differs = map (w: w.differs) m.refusal.witness;
+          }
+      )
+      [
+        (x.merge (link "igloo" p) (link "igloo" q))
+        (x.merge (link "igloo" q) (link "igloo" p))
+      ];
+  refusedBothWays =
+    fields:
+    let
+      one = {
+        code = "crossing-origin-conflict";
+        differs = [ fields ];
+      };
+    in
+    [
+      one
+      one
+    ];
+  # What a gate delivers. The import is optional, so a branch that leaves it open still closes.
+  gateDecl =
+    contract:
+    (x.declare (sig {
+      user = imp contract // {
+        required = false;
+      };
+    }) { }).value;
+  gateDeclared = gateDecl c.any;
+  linkGate = r: (x.link "igloo" r gateDeclared).value;
+  linkedA = linkGate (offer (open "a") { });
+  linkedBody = linkGate (offer (open "body") { });
+  linkedFloor = linkGate (offer (marked x.mark.floor "floor") { });
+  linkedBob = linkGate bobPlain;
+  bobPlain =
+    (x.registerSupply {
+      bindings.user = open "bob";
+      proposals = { };
+      origins.user = "users/bob.nix";
+      valueIdentities.user = entity "bob";
+    }).value;
+  both = [
+    "a"
+    "b"
+  ];
+  fst = builtins.head;
+  snd = pair: builtins.elemAt pair 1;
+  gateOn =
+    key: a: b:
+    x.gate {
+      enum = both;
+      select = x.selectTerm.literal key;
+      branches = { inherit a b; };
+    };
+  closed =
+    g:
+    let
+      r = if x.isOk g then x.close "igloo" { } { members = [ ]; } f.adapter g.value else g;
+    in
+    if x.isOk r then r.value.body.bound or { } else r.refusal.code;
   twoImports =
     (x.declare (sig {
       user = imp c.any;
@@ -179,7 +269,7 @@ in
     };
   };
 
-  # A gate's branches meet through the same union.
+  # A gate's branches may differ in what they record, but one crossing written at two places is refused.
   flake.tests.crossing-binding-origin.test-gate-branches-declared-apart-refuse-by-name = {
     expr = outcome (
       x.gate {
@@ -297,6 +387,450 @@ in
       [ "alice-v2" ]
       [ "alice-v1" ]
     ];
+  };
+
+  # ── the exception covers the body only ──────────────────────────────────────
+  # One site offered twice with something else changed: uniting the pair would keep one source and
+  # forget the other, so it is refused in both orders, naming every recorded field that differs.
+  flake.tests.crossing-binding-origin.test-one-site-with-differing-records-refuses-in-both-orders = {
+    expr = {
+      producer = differing (offer (wrappedB "igloo" (_: "a")) { }) (
+        offer (wrappedB "iceberg" (_: "a")) { }
+      );
+      constructor = differing (offer (wrappedB "igloo" (_: "a")) { }) (offer (open "a") { });
+      # one offer met twice: a function is no target's id, and evaluators disagree on whether it equals
+      # itself, so it is refused on all of them
+      uncomparable =
+        let
+          once = offer (wrappedB (_: "p") (_: "a")) { };
+        in
+        differing once once;
+      uncomparableSibling =
+        let
+          once = offer readsSibling { h = wrappedB (_: "p") (_: "a"); };
+        in
+        differing once once;
+      mark = differing (offer (open "a") { }) (offer (marked x.mark.floor "a") { });
+      exactness = differing (offer (open "a") { }) (offer (f.termedB (x.term.lit "a")) { });
+      targets = differing (offer (reads "peer") { }) (offer (reads "iceberg") { });
+      sibling = differing (offer readsSibling { h = open "a"; }) (
+        offer readsSibling { h = wrappedB "peer" (_: "a"); }
+      );
+    };
+    expected = {
+      producer = refusedBothWays [
+        "producer"
+        "targets"
+      ];
+      constructor = refusedBothWays [
+        "constructor"
+        "producer"
+        "exactness"
+        "targets"
+      ];
+      uncomparable = refusedBothWays [
+        "producer"
+        "targets"
+      ];
+      uncomparableSibling = refusedBothWays [ "targets" ];
+      mark = refusedBothWays [ "mark" ];
+      exactness = refusedBothWays [
+        "constructor"
+        "exactness"
+      ];
+      targets = refusedBothWays [ "targets" ];
+      sibling = refusedBothWays [
+        "exactness"
+        "targets"
+      ];
+    };
+  };
+
+  # The refusal shows both sources; the body is not read, so a throwing one changes nothing.
+  flake.tests.crossing-binding-origin.test-a-refused-pair-shows-both-records = {
+    expr =
+      map (w: w.records)
+        (x.merge (link "igloo" (offer (wrappedB "igloo" (_: "a")) { })) (
+          link "igloo" (offer (open (throw "body read")) { })
+        )).refusal.witness or [ ];
+    expected = [
+      [
+        {
+          constructor = "Wrapped";
+          producer = "igloo";
+          mark = "Open";
+          exactness = "APPROX";
+          targets = [ "igloo" ];
+        }
+        {
+          constructor = "Plain";
+          producer = null;
+          mark = "Open";
+          exactness = "ASSERTED";
+          targets = [ ];
+        }
+      ]
+    ];
+  };
+
+  # Controls: equal records collapse, also when the bodies differ (the exception above), when equal
+  # siblings are registered twice, and when a term reads the same targets in another order.
+  flake.tests.crossing-binding-origin.test-control-equal-records-still-collapse = {
+    expr = {
+      same = differing (offer (open "a") { }) (offer (open "a") { });
+      bodies = differing (offer (open "a") { }) (offer (open "b") { });
+      unreadBodies = differing (offer (open (throw "a")) { }) (offer (open (throw "b")) { });
+      siblings = differing (offer readsSibling { h = open "a"; }) (offer readsSibling { h = open "b"; });
+      targetOrder =
+        let
+          read =
+            a: b:
+            f.termedB (
+              x.term.concat [
+                (x.term.readFrom a [ "x" ])
+                (x.term.readFrom b [ "x" ])
+              ]
+            );
+        in
+        differing (offer (read "p" "q") { }) (offer (read "q" "p") { });
+    };
+    expected = builtins.listToAttrs (
+      map
+        (name: {
+          inherit name;
+          value = [
+            "one node"
+            "one node"
+          ];
+        })
+        [
+          "same"
+          "bodies"
+          "unreadBodies"
+          "siblings"
+          "targetOrder"
+        ]
+    );
+  };
+
+  # Control: only a crossing both operands hold is compared.
+  flake.tests.crossing-binding-origin.test-control-records-of-unshared-crossings-are-not-read = {
+    expr = outcome (
+      x.merge (link "igloo" (offer (open "a") { })) (
+        link "iceberg" (offer (wrappedB (throw "producer read") (_: "a")) { })
+      )
+    );
+    expected = {
+      nodes = 2;
+    };
+  };
+
+  # `link` meets a held node through the union `merge` uses. Uniting the pair dropped one source
+  # without a word in a program that closes.
+  flake.tests.crossing-binding-origin.test-link-refuses-differing-records = {
+    expr =
+      let
+        linked = x.link "igloo" (offer (marked x.mark.floor "b") { }) (link "igloo" (offer (open "a") { }));
+      in
+      {
+        link = outcome linked;
+        remedy = map (w: w.remedy) linked.refusal.witness or [ ];
+      };
+    expected = {
+      link = {
+        refused = "crossing-origin-conflict";
+      };
+      remedy = [
+        "one declaration was offered twice with a different mark; link one of the two, or give each its own origin and value identity"
+      ];
+    };
+  };
+
+  # ── a gate's branches are alternatives ──────────────────────────────────────
+  # `close` binds what the SELECTED branch holds, first or last: branches that differ in the mark, in
+  # the body only, or in the value identity. A name that branch leaves open comes from the union.
+  flake.tests.crossing-binding-origin.test-gate-delivers-the-selected-branch-value = {
+    expr = builtins.mapAttrs (_: b: map (k: closed (gateOn k (fst b) (snd b))) both) {
+      marks = [
+        linkedA
+        linkedFloor
+      ];
+      bodies = [
+        linkedA
+        linkedBody
+      ];
+      values = [
+        linkedA
+        linkedBob
+      ];
+    };
+    expected = {
+      marks = [
+        { user = "a"; }
+        { user = "floor"; }
+      ];
+      bodies = [
+        { user = "a"; }
+        { user = "body"; }
+      ];
+      values = [
+        { user = "a"; }
+        { user = "bob"; }
+      ];
+    };
+  };
+
+  # An offer linked beside a gate is decided at `close`, against the selected branch: it fills a name
+  # that branch left open, changes nothing where the branch holds the same declaration, and is refused
+  # by name where it conflicts; through a nested gate too.
+  flake.tests.crossing-binding-origin.test-link-beside-a-gate-is-decided-for-the-selected-branch = {
+    expr =
+      let
+        through = o: map (k: closed (x.link "igloo" o (gateOn k linkedA gateDeclared).value)) both;
+        inner = k: (x.link "igloo" bobPlain (gateOn k linkedA gateDeclared).value).value;
+      in
+      {
+        mark = through (offer (marked x.mark.floor "floor") { });
+        body = through (offer (open "body") { });
+        value = through bobPlain;
+        nested = map (k: closed (gateOn "b" linkedBody (inner k))) both;
+        # the outer branch not selected holds the very offer
+        nestedBesideTheOffer = map (k: closed (gateOn "b" linkedBob (inner k))) both;
+        nestedUnselected = closed (gateOn "a" linkedBody (inner "a"));
+      };
+    expected = {
+      mark = [
+        "crossing-origin-conflict"
+        { user = "floor"; }
+      ];
+      body = [
+        { user = "a"; }
+        { user = "body"; }
+      ];
+      value = [
+        "import-already-filled"
+        { user = "bob"; }
+      ];
+      nested = [
+        "import-already-filled"
+        { user = "bob"; }
+      ];
+      nestedBesideTheOffer = [
+        "import-already-filled"
+        { user = "bob"; }
+      ];
+      nestedUnselected = {
+        user = "body";
+      };
+    };
+  };
+
+  # The branch that conflicts with the offer refuses only when it is selected; the link itself does not.
+  flake.tests.crossing-binding-origin.test-an-offer-that-conflicts-with-an-unselected-branch-is-served = {
+    expr =
+      let
+        beside = g: x.link "igloo" (offer (open "a") { }) g.value;
+        closeEach = g: map (k: closed (beside (g k))) both;
+        refusal =
+          (x.close "igloo" { } { members = [ ]; } f.adapter (beside (gateOn "b" linkedA linkedBob)).value)
+          .refusal;
+      in
+      {
+        links = map (g: x.isOk (beside g)) [
+          (gateOn "b" linkedA linkedFloor)
+          (gateOn "b" linkedA linkedBob)
+        ];
+        mark = closeEach (k: gateOn k linkedA linkedFloor);
+        value = closeEach (k: gateOn k linkedA linkedBob);
+        nested = closeEach (k: gateOn "b" linkedBob (gateOn k linkedA linkedFloor).value);
+        witness = map (w: { inherit (w) name policy origins; }) refusal.witness;
+      };
+    expected = {
+      links = [
+        true
+        true
+      ];
+      mark = [
+        { user = "a"; }
+        "crossing-origin-conflict"
+      ];
+      value = [
+        { user = "a"; }
+        "import-already-filled"
+      ];
+      nested = [
+        { user = "a"; }
+        "crossing-origin-conflict"
+      ];
+      witness = [
+        {
+          name = "user";
+          policy = "one";
+          origins = [
+            "users/bob.nix"
+            "users.nix"
+          ];
+        }
+      ];
+    };
+  };
+
+  # Two offers beside one gate meet each other at `link`, whichever branch is selected, also over a name
+  # the selected branch does not import. The same offer twice changes nothing.
+  flake.tests.crossing-binding-origin.test-two-offers-beside-a-gate-meet-at-link = {
+    expr =
+      let
+        gated = (gateOn "a" (x.declare (sig { }) { }).value gateDeclared).value;
+        offers = p: q: outcome (x.link "igloo" q (x.link "igloo" p gated).value);
+        a = offer (open "a") { };
+      in
+      {
+        mark = offers a (offer (marked x.mark.floor "floor") { });
+        value = offers a bobPlain;
+        same = offers a a;
+      };
+    expected = {
+      mark = {
+        refused = "crossing-origin-conflict";
+      };
+      value = {
+        refused = "import-already-filled";
+      };
+      same = {
+        nodes = 1;
+      };
+    };
+  };
+
+  # A gate inside a gate, as either branch: the inner selection is the one delivered, and it is not
+  # read when the outer select names the other branch.
+  flake.tests.crossing-binding-origin.test-nested-gate-delivers-the-selected-branch-value = {
+    expr =
+      let
+        inner = k: right: (gateOn k linkedA right).value;
+        through = right: map (k: closed (gateOn "a" (inner k right) linkedBody)) both;
+      in
+      {
+        marks = through linkedFloor;
+        values = through linkedBob;
+        innerLast = map (k: closed (gateOn "b" linkedBody (inner k linkedFloor))) both;
+        outer = closed (gateOn "b" (inner "a" linkedFloor) linkedBody);
+      };
+    expected = {
+      marks = [
+        { user = "a"; }
+        { user = "floor"; }
+      ];
+      values = [
+        { user = "a"; }
+        { user = "bob"; }
+      ];
+      innerLast = [
+        { user = "a"; }
+        { user = "floor"; }
+      ];
+      outer = {
+        user = "body";
+      };
+    };
+  };
+
+  # A `merge` with a gated fragment meets every branch, whichever is selected and whichever comes last.
+  flake.tests.crossing-binding-origin.test-merge-with-a-gate-meets-every-branch = {
+    expr =
+      let
+        gated = (gateOn "a" linkedA linkedFloor).value;
+        nested = (gateOn "a" linkedBody gated).value;
+      in
+      map outcome [
+        (x.merge gated linkedA)
+        (x.merge linkedA gated)
+        (x.merge nested linkedA)
+        (x.merge gated linkedFloor)
+      ];
+    expected = builtins.genList (_: {
+      refused = "crossing-origin-conflict";
+    }) 4;
+  };
+
+  # Where two branches hold one crossing, the selected branch's record is the one checked; another
+  # crossing of an unselected branch is checked too.
+  flake.tests.crossing-binding-origin.test-gate-checks-the-selected-record-of-a-shared-crossing = {
+    expr =
+      let
+        text = r: (x.link "igloo" r (gateDecl (c.prop "isString"))).value;
+        bobNumber =
+          (x.registerSupply {
+            bindings.user = open 5;
+            proposals = { };
+            origins.user = "users/bob.nix";
+            valueIdentities.user = entity "bob";
+          }).value;
+        each = r: map (k: closed (gateOn k (text (offer (open "a") { })) (text r))) both;
+      in
+      {
+        oneCrossing = each (offer (marked x.mark.floor 5) { });
+        anotherCrossing = each bobNumber;
+      };
+    expected = {
+      oneCrossing = [
+        { user = "a"; }
+        "contract-violated"
+      ];
+      anotherCrossing = [
+        "contract-violated"
+        "contract-violated"
+      ];
+    };
+  };
+
+  # Controls: one source in both branches, the same source linked again after the gate, a branch that
+  # leaves the name open, which receives the union, and the checks, which range over every crossing.
+  flake.tests.crossing-binding-origin.test-control-gate-branches-with-one-source = {
+    expr =
+      let
+        once = offer (open "a") { };
+        relinked = g: x.link "igloo" once g.value;
+        typed = value: (x.link "igloo" (offer (open value) { }) (gateDecl (c.prop "isString"))).value;
+      in
+      {
+        same = map (k: closed (gateOn k linkedA linkedA)) both;
+        again = map (k: closed (relinked (gateOn k linkedA linkedA))) both;
+        later = map (k: closed (relinked (gateOn k linkedA gateDeclared))) both;
+        leftOpen = map (k: closed (gateOn k linkedA gateDeclared)) both;
+        contractOfTheOther = closed (gateOn "a" (typed "a") (typed "a"));
+        brokenContractOfTheOther = closed (
+          gateOn "a"
+            (x.declare (sig {
+              other = imp c.any // {
+                required = false;
+              };
+            }) { }).value
+            (typed 1)
+        );
+      };
+    expected = {
+      same = [
+        { user = "a"; }
+        { user = "a"; }
+      ];
+      again = [
+        { user = "a"; }
+        { user = "a"; }
+      ];
+      later = [
+        { user = "a"; }
+        { user = "a"; }
+      ];
+      leftOpen = [
+        { user = "a"; }
+        { user = "a"; }
+      ];
+      contractOfTheOther = {
+        user = "a";
+      };
+      brokenContractOfTheOther = "contract-violated";
+    };
   };
 
   # ── link meets a node already there (3zz3y part A) ──────────────────────────
