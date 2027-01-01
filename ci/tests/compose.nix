@@ -1,6 +1,12 @@
 { lib, genBind, ... }:
 let
   inherit (genBind) overlayLayers composeWith wrap;
+  first = {
+    bindings.x = 1;
+    provenance.x.source = "FIRST";
+    contracts.x = genBind.contract.mk { message = "expected positive x"; } (x: x > 0);
+  };
+  consume = layers: (wrap (composeWith layers) ({ x, ... }: x)).module { };
 in
 {
   flake.tests.compose.test-later-shadows-earlier = {
@@ -99,6 +105,81 @@ in
         }
       ]).provenance.x.source;
     expected = "second";
+  };
+
+  flake.tests.compose.test-composeWith-replacement-discards-only-replaced-provenance = {
+    expr =
+      let
+        result = composeWith [
+          {
+            bindings = {
+              x = throw "replaced value was forced";
+              y = throw "unread value was forced";
+            };
+            provenance = {
+              x = throw "replaced provenance was forced";
+              y.source = "untouched";
+            };
+          }
+          {
+            bindings.x = throw "replacement value was forced";
+            provenance.z = throw "unread provenance was forced";
+          }
+        ];
+      in
+      {
+        replaced = result.provenance ? x;
+        untouched = result.provenance.y.source;
+      };
+    expected = {
+      replaced = false;
+      untouched = "untouched";
+    };
+  };
+
+  flake.tests.compose.test-composeWith-valid-replacement-leaves-provenance-unread = {
+    expr = consume [
+      first
+      {
+        bindings.x = 2;
+        provenance.x = throw "passing contract read provenance";
+      }
+    ];
+    expected = 2;
+  };
+
+  flake.tests.compose.test-composeWith-overlays-explicit-metadata-only-layer = {
+    expr =
+      (composeWith [
+        first
+        { provenance.x.source = "explicit annotation"; }
+      ]).provenance.x.source;
+    expected = "explicit annotation";
+  };
+
+  flake.testsError.compose.test-composeWith-refuses-replacement-without-provenance = {
+    expr = consume [
+      first
+      { bindings.x = -1; }
+    ];
+    expectedError = {
+      type = "ThrownError";
+      msg = "^gen-bind: contract violation: expected positive x [(]provenance unavailable[)]$";
+    };
+  };
+
+  flake.testsError.compose.test-composeWith-refuses-replacement-with-its-own-provenance = {
+    expr = consume [
+      first
+      {
+        bindings.x = -1;
+        provenance.x.source = "SECOND";
+      }
+    ];
+    expectedError = {
+      type = "ThrownError";
+      msg = "^gen-bind: contract violation: expected positive x [(]provided by 'SECOND'[)]$";
+    };
   };
 
   # A layer field is a record, so a non-attrset one is refused by name and catchably when

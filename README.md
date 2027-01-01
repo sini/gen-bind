@@ -700,7 +700,7 @@ composeWith layers
 # layers: [ { bindings?; provenance?; contracts?; mergeStrategies?; } ... ]
 ```
 
-Structured composition across all four binding fields. Returns `{ bindings; provenance; contracts; mergeStrategies }`. A layer is a closed record: a field outside the four is refused by name, catchably, when the fold reaches that layer (`gen-bind.composeWith: 'bindngs' is not an option of this door …`), and so is a field that is not an attrset (`` gen-bind.composeWith: `mergeStrategies` must be an attrset, not a string ``).
+Structured composition across all four binding fields. Returns `{ bindings; provenance; contracts; mergeStrategies }`. A replacement binding discards the previous value’s provenance. Explicit provenance is applied after replacements in each layer. A contract failure without provenance reports `provenance unavailable`. A layer is a closed record: a field outside the four is refused by name, catchably, when the fold reaches that layer (`gen-bind.composeWith: 'bindngs' is not an option of this door …`), and so is a field that is not an attrset (`` gen-bind.composeWith: `mergeStrategies` must be an attrset, not a string ``).
 
 ### `wrapIdentity`
 

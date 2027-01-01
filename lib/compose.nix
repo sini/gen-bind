@@ -49,10 +49,12 @@ in
         acc: l:
         let
           checked = layer l;
+          bindings = checked.bindings or { };
         in
         builtins.seq checked {
-          bindings = acc.bindings // checked.bindings or { };
-          provenance = acc.provenance // checked.provenance or { };
+          bindings = acc.bindings // bindings;
+          provenance =
+            builtins.removeAttrs acc.provenance (builtins.attrNames bindings) // checked.provenance or { };
           contracts = acc.contracts // checked.contracts or { };
           mergeStrategies = acc.mergeStrategies // checked.mergeStrategies or { };
         }

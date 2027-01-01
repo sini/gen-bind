@@ -120,12 +120,7 @@ in
     else
       throw (
         "gen-bind: contract violation: ${contract.message}"
-        + (
-          let
-            s = provenanceLib.format prov;
-          in
-          if s == "" then "" else " (${s})"
-        )
+        + (if prov == null then " (provenance unavailable)" else " (${provenanceLib.format prov})")
         + prelude.optionalString (contract.blame or null != null) " [blame: ${contract.blame}]"
       );
 }
