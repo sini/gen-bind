@@ -15,8 +15,9 @@
 # transfers from Cardelli is the CONTAINMENT CONDITION, not the operator.
 #
 # `linked(u)` is the predicate that licenses evaluating and shipping a unit
-# alone, and — contracts now being first-order data with a structural identity —
-# it licenses caching too.
+# alone. Caching is justified only for declared first-order terms with verified
+# (derived, not asserted) demand; opaque foreign bodies do not establish that
+# evidence.
 #
 # Cardelli 1997 supplies the linkset structure and the two disjointness clauses
 # that stay imposed (`imp(L) ∩ exp(L) = {}` at Definition 5-2, and
