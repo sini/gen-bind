@@ -176,33 +176,30 @@ in
     };
   };
 
-  # Back-compat: default producerConfigs = {} ⇒ byte-identical to consumer
-  # resolution. A __sourceScope-tagged thunk with NO producerConfigs supplied
-  # resolves against the consumer config exactly as a plain mkThunk would.
-  flake.tests.thunk.test-resolveThunks-default-empty-is-consumer-scoped = {
-    # producerConfigs omitted ⇒ defaults to {}
-    expr = resolveThunks { } {
-      config = {
-        networking.hostName = "igloo";
-      };
-      ctx = { };
-      thunkArgNames = [ "data" ];
-      bindings = {
-        data = [
-          (mkThunkFrom "host=iceberg" ({ config, ... }: [ "h-${config.networking.hostName}" ]))
-        ];
-      };
-    };
-    expected = {
-      data = [ "h-igloo" ];
-    };
+  # An explicitly producer-stamped thunk with omitted `producerConfigs` (defaults to {})
+  # is refused catchably rather than silently reading the consumer config.
+  flake.tests.thunk.test-resolveThunks-omitted-producerConfigs-refuses-stamped-thunk = {
+    expr = refused (
+      resolveThunks { } {
+        config = {
+          networking.hostName = "igloo";
+        };
+        ctx = { };
+        thunkArgNames = [ "data" ];
+        bindings = {
+          data = [
+            (mkThunkFrom "host=iceberg" ({ config, ... }: [ "h-${config.networking.hostName}" ]))
+          ];
+        };
+      }
+    );
+    expected = true;
   };
 
-  # Back-compat: __sourceScope tagged but that scope is ABSENT from a non-empty
-  # producerConfigs ⇒ fall back to the consumer config (byte-identical). Only a
-  # scope the caller actually supplied redirects resolution.
-  flake.tests.thunk.test-resolveThunks-unknown-scope-falls-back-to-consumer = {
-    expr =
+  # An explicitly producer-stamped thunk whose scope is ABSENT from a non-empty
+  # `producerConfigs` is refused catchably — no silent fallback to an unrelated consumer.
+  flake.tests.thunk.test-resolveThunks-missing-scope-refuses-catchably = {
+    expr = refused (
       resolveThunks
         {
           producerConfigs = {
@@ -222,10 +219,9 @@ in
               (mkThunkFrom "host=iceberg" ({ config, ... }: [ "h-${config.networking.hostName}" ]))
             ];
           };
-        };
-    expected = {
-      data = [ "h-igloo" ];
-    };
+        }
+    );
+    expected = true;
   };
 
   # A null-scope thunk (plain mkThunk) ignores producerConfigs entirely and
@@ -294,47 +290,131 @@ in
     expected = false;
   };
 
-  # Non-string __sourceScope degrades gracefully. A caller may stamp a structured
-  # scope (an attrset) rather than a flat string key; indexing producerConfigs with
-  # it would `cannot coerce a set to a string`. The isString guard makes such a
-  # thunk fall back to the consumer config instead of throwing — the key SHAPE is
-  # the caller's business, gen-bind only indexes a usable (string) key. deepSeq
-  # forces the whole result to prove no latent coercion throw survives.
-  flake.tests.thunk.test-resolveThunks-non-string-scope-falls-back = {
-    expr = (
-      builtins.tryEval (
-        let
-          r =
-            resolveThunks
-              {
-                producerConfigs = {
-                  "host=iceberg" = {
-                    networking.hostName = "iceberg";
-                  };
-                };
-              }
-              {
-                config = {
-                  networking.hostName = "igloo";
-                };
-                ctx = { };
-                thunkArgNames = [ "data" ];
-                bindings = {
-                  data = [
-                    (mkThunkFrom { host = "iceberg"; } ({ config, ... }: [ config.networking.hostName ]))
-                  ];
-                };
-              };
-        in
-        builtins.deepSeq r r
-      )
+  # Non-string __sourceScope is refused catchably by name rather than falling back to
+  # an unrelated consumer config or aborting on string coercion.
+  flake.tests.thunk.test-resolveThunks-non-string-scope-refuses-catchably = {
+    expr = refused (
+      resolveThunks
+        {
+          producerConfigs = {
+            "host=iceberg" = {
+              networking.hostName = "iceberg";
+            };
+          };
+        }
+        {
+          config = {
+            networking.hostName = "igloo";
+          };
+          ctx = { };
+          thunkArgNames = [ "data" ];
+          bindings = {
+            data = [
+              (mkThunkFrom { host = "iceberg"; } ({ config, ... }: [ config.networking.hostName ]))
+            ];
+          };
+        }
     );
-    # Succeeds (no coercion throw) AND resolves against the consumer config.
+    expected = true;
+  };
+
+  # Non-attrset `producerConfigs` on a stamped thunk is refused catchably by name.
+  flake.tests.thunk.test-resolveThunks-non-attrs-producerConfigs-refuses-catchably = {
+    expr = refused (
+      resolveThunks
+        {
+          producerConfigs = null;
+        }
+        {
+          config = {
+            networking.hostName = "igloo";
+          };
+          ctx = { };
+          thunkArgNames = [ "data" ];
+          bindings = {
+            data = [
+              (mkThunkFrom "host=iceberg" ({ config, ... }: [ config.networking.hostName ]))
+            ];
+          };
+        }
+    );
+    expected = true;
+  };
+
+  # Demand-local poison controls: producer lookup is forced ONLY when `fn` actually reads `config`.
+  # 1. A config-independent stamped body never forces a missing or poisoned `producerConfigs`.
+  # 2. An unscoped `mkThunk` never touches a poisoned `producerConfigs`.
+  # 3. A present producer forces only the fields `fn` reads, not sibling fields or sibling scopes.
+  flake.tests.thunk.test-resolveThunks-demand-local-poison-controls = {
+    expr = {
+      configIndependentCtxOnly =
+        (resolveThunks
+          {
+            producerConfigs = throw "poison-producerConfigs-map";
+          }
+          {
+            config.networking.hostName = "igloo";
+            ctx.host.name = "igloo";
+            thunkArgNames = [ "data" ];
+            bindings.data = [
+              (mkThunkFrom "host=missing" ({ host, ... }: [ host.name ]))
+            ];
+          }
+        ).data;
+      configIndependentStaticWithFormal =
+        (resolveThunks
+          {
+            producerConfigs = throw "poison-producerConfigs-map";
+          }
+          {
+            config.networking.hostName = "igloo";
+            ctx = { };
+            thunkArgNames = [ "data" ];
+            bindings.data = [
+              (mkThunkFrom "host=missing" ({ config, ... }: [ "static" ]))
+            ];
+          }
+        ).data;
+      unscopedIgnoresPoisonMap =
+        (resolveThunks
+          {
+            producerConfigs = throw "poison-producerConfigs-map";
+          }
+          {
+            config.networking.hostName = "igloo";
+            ctx = { };
+            thunkArgNames = [ "data" ];
+            bindings.data = [
+              (mkThunk ({ config, ... }: [ config.networking.hostName ]))
+            ];
+          }
+        ).data;
+      presentProducerDemandsOnlyReadFields =
+        (resolveThunks
+          {
+            producerConfigs = {
+              "host=iceberg" = {
+                networking.hostName = "iceberg";
+                unreadField = throw "poison-unread-field";
+              };
+              "host=other" = throw "poison-sibling-producer";
+            };
+          }
+          {
+            config.networking.hostName = "igloo";
+            ctx = { };
+            thunkArgNames = [ "data" ];
+            bindings.data = [
+              (mkThunkFrom "host=iceberg" ({ config, ... }: [ "h-${config.networking.hostName}" ]))
+            ];
+          }
+        ).data;
+    };
     expected = {
-      success = true;
-      value = {
-        data = [ "igloo" ];
-      };
+      configIndependentCtxOnly = [ "igloo" ];
+      configIndependentStaticWithFormal = [ "static" ];
+      unscopedIgnoresPoisonMap = [ "igloo" ];
+      presentProducerDemandsOnlyReadFields = [ "h-iceberg" ];
     };
   };
 
@@ -456,6 +536,85 @@ in
       expectedError = {
         type = "ThrownError";
         msg = "^gen-bind[.]resolveThunks: a thunk in binding 't' requires 'missing', which ctx does not supply$";
+      };
+    };
+    test-resolveThunks-names-absent-producer-in-partial-map = {
+      expr = builtins.head (
+        (resolveThunks
+          {
+            producerConfigs."host=other".networking.hostName = "other";
+          }
+          {
+            config.networking.hostName = "igloo";
+            ctx = { };
+            thunkArgNames = [ "data" ];
+            bindings.data = [
+              (mkThunkFrom "host=iceberg" ({ config, ... }: [ config.networking.hostName ]))
+            ];
+          }
+        ).data
+      );
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-bind[.]resolveThunks: producer scope 'host=iceberg' for thunk in binding 'data' is absent from producerConfigs$";
+      };
+    };
+    test-resolveThunks-names-absent-producer-when-map-omitted = {
+      expr = builtins.head (
+        (resolveThunks { } {
+          config.networking.hostName = "igloo";
+          ctx = { };
+          thunkArgNames = [ "data" ];
+          bindings.data = [
+            (mkThunkFrom "host=iceberg" ({ config, ... }: [ config.networking.hostName ]))
+          ];
+        }).data
+      );
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-bind[.]resolveThunks: producer scope 'host=iceberg' for thunk in binding 'data' is absent from producerConfigs$";
+      };
+    };
+    test-resolveThunks-names-non-string-producer-scope = {
+      expr = builtins.head (
+        (resolveThunks
+          {
+            producerConfigs."host=iceberg".networking.hostName = "iceberg";
+          }
+          {
+            config.networking.hostName = "igloo";
+            ctx = { };
+            thunkArgNames = [ "data" ];
+            bindings.data = [
+              (mkThunkFrom { host = "iceberg"; } ({ config, ... }: [ config.networking.hostName ]))
+            ];
+          }
+        ).data
+      );
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-bind[.]resolveThunks: producer scope for thunk in binding 'data' must be a string, not a set$";
+      };
+    };
+    test-resolveThunks-names-non-attrs-producerConfigs = {
+      expr = builtins.head (
+        (resolveThunks
+          {
+            producerConfigs = null;
+          }
+          {
+            config.networking.hostName = "igloo";
+            ctx = { };
+            thunkArgNames = [ "data" ];
+            bindings.data = [
+              (mkThunkFrom "host=iceberg" ({ config, ... }: [ config.networking.hostName ]))
+            ];
+          }
+        ).data
+      );
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-bind[.]resolveThunks: `producerConfigs` must be an attrset, not a null$";
       };
     };
     # THE RESIDUE, NOT A DOOR: a published `__functionArgs` is the reader's whole answer (nixpkgs'

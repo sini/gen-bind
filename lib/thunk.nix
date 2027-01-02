@@ -70,17 +70,18 @@ let
   # Producer-scoped resolution (Söderberg & Hedin 2013, CHORAG §5.1 —
   # materialization-as-attribution over the static AST): a thunk stamped with a
   # source scope (via `mkThunkFrom`) represents a value emitted at a PRODUCER
-  # terminal but consumed at a different one. When the caller supplies that
-  # scope's config in `producerConfigs`, __fn resolves against the PRODUCER's
-  # config — the value materializes over the terminal that emitted it, not the
-  # one consuming it. Absent that (the default `producerConfigs = {}`, or a
-  # `__sourceScope == null` thunk, or a scope the caller did not supply),
-  # resolution falls back to the consumer `config` exactly as before —
-  # byte-identical to the pre-producerConfigs behavior. gen-bind stays GENERAL:
-  # it takes an opaque scopeKey→config map and does one lazy index; the caller
-  # (e.g. den-hoag) builds the map — encoding class into the key if a scope has
-  # multiple class terminals. Laziness (A17): the lookup is a single lazy attrset
-  # index, and the producer config is forced only to the depth __fn reads, at the
+  # terminal and consumed at another. When `__fn` demands `config`, it resolves
+  # against `producerConfigs.${sourceScope}` and never silently borrows an
+  # unrelated consumer `config`: an absent scope key (whether `producerConfigs`
+  # is partial, empty, or omitted), a non-string `__sourceScope`, or a
+  # non-attrset `producerConfigs` is refused by name, catchably (ADR-0025 item 1).
+  # Plain unscoped thunks (`mkThunk`, `__sourceScope == null`) resolve against
+  # the consumer `config` without touching `producerConfigs`, and a stamped body
+  # that never demands `config` never forces the producer lookup. gen-bind stays
+  # GENERAL: it takes an opaque scopeKey→config map and does one lazy index; the
+  # caller builds the map — encoding class into the key if a scope has multiple
+  # class terminals. Laziness (A17): the lookup is a single lazy attrset index,
+  # and the producer config is forced only to the depth `__fn` reads, at the
   # consumer, on demand — no eager force at wrap time. A genuine cross-terminal
   # cycle (the producer config transitively demands this same thunk) surfaces as
   # Nix's own LOUD `infinite recursion encountered`, never a silent stale read.
@@ -123,6 +124,7 @@ let
         bindings
         ;
       producerConfigs = o.producerConfigs or { };
+      producerConfigsIsAttrs = builtins.isAttrs producerConfigs;
     in
     builtins.mapAttrs (
       k: v:
@@ -152,16 +154,20 @@ let
                 ak: ctx.${ak}
               );
               sourceScope = entry.__sourceScope or null;
-              # The scope key must be a STRING to index producerConfigs. A non-string
-              # __sourceScope (a caller that stamped a structured scope rather than a
-              # flat key) falls back to the consumer config — a graceful degrade, not a
-              # `cannot coerce a set to a string` throw. gen-bind stays agnostic about
-              # the key SHAPE the caller chose; it only indexes when the key is usable.
+              # Demand-local producer selection: forced only when `fn` actually reads
+              # `config`. An explicitly producer-stamped thunk (`__sourceScope != null`)
+              # never silently borrows an unrelated consumer `config` (ADR-0025 item 1).
               targetConfig =
-                if sourceScope != null && builtins.isString sourceScope && producerConfigs ? ${sourceScope} then
+                if sourceScope == null then
+                  config
+                else if !builtins.isString sourceScope then
+                  throw "gen-bind.resolveThunks: producer scope for thunk in binding '${k}' must be a string, not a ${builtins.typeOf sourceScope}"
+                else if !producerConfigsIsAttrs then
+                  throw "gen-bind.resolveThunks: `producerConfigs` must be an attrset, not a ${builtins.typeOf producerConfigs}"
+                else if producerConfigs ? ${sourceScope} then
                   producerConfigs.${sourceScope}
                 else
-                  config;
+                  throw "gen-bind.resolveThunks: producer scope '${sourceScope}' for thunk in binding '${k}' is absent from producerConfigs";
               result =
                 if unmet != [ ] then
                   throw "gen-bind.resolveThunks: a thunk in binding '${k}' requires '${builtins.head unmet}', which ctx does not supply"

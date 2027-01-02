@@ -145,7 +145,12 @@ in
       door = genBind.resolveThunks;
       optional = [ "producerConfigs" ];
       on.producerConfigs.p.v = 1;
-      run = f: (f thunkRecord).k;
+      run =
+        f:
+        let
+          v = (f thunkRecord).k;
+        in
+        builtins.tryEval (builtins.deepSeq v v);
     };
     "contract.mk" = {
       door = genBind.contract.mk;
