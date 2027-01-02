@@ -2,11 +2,11 @@
   "nodes": {
     "gen-algebra": {
       "locked": {
-        "lastModified": 1798340174,
-        "narHash": "sha256-TK1bqbPpR65h0XhlhAqNH6+Ehu0OcDhr+Eb2vvanezQ=",
+        "lastModified": 1798915892,
+        "narHash": "sha256-4rqeLVDTsAhMcgKSRN4rfH49UILBT/a9k0irFweqFuk=",
         "owner": "sini",
         "repo": "gen-algebra",
-        "rev": "feab8ca671b61e91435a7989eda7d3927a7e62aa",
+        "rev": "730d559ccd2abc1bb1981b4ae6bd0a03d983198a",
         "type": "github"
       },
       "original": {
@@ -17,11 +17,11 @@
     },
     "gen-prelude": {
       "locked": {
-        "lastModified": 1798340049,
-        "narHash": "sha256-06BtrNOgud22iXgh+jRyt27AwQvuKMNX784OMWZmccQ=",
+        "lastModified": 1798915849,
+        "narHash": "sha256-izeEn1cXEo4TTLIF6pwyF1PxXv8Bz4cKQINIXRwOYgI=",
         "owner": "sini",
         "repo": "gen-prelude",
-        "rev": "0358035eff1e8007dd38a8ee12b5659a9fcdbca6",
+        "rev": "8dc71b9c134a13c5d4a0210e68937cae96a3a78f",
         "type": "github"
       },
       "original": {
